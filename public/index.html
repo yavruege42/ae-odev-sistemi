@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="manifest" href="/manifest.json">
     <title>AE Ders Ödev Okul Takip Sistemi</title>
+    <!-- Kendi Dahili PDF Motorumuz (Harici Drive Bağımsız) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         :root {
             --navy: #0f172a;
@@ -31,39 +33,38 @@
         }
         .login-box h3 { color: var(--royal); margin: 0 0 8px 0; font-size: 21px; }
 
-        /* UYGULAMA İSKELETİ */
+        /* ANA İSKELET */
         .app-shell { display: flex; min-height: 100vh; }
 
         .sidebar {
-            width: 250px; background: var(--sidebar-bg); border-right: 1px solid var(--border);
+            width: 245px; background: var(--sidebar-bg); border-right: 1px solid var(--border);
             display: flex; flex-direction: column; justify-content: space-between;
-            padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 200;
+            padding: 16px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 200;
         }
         .brand-header {
-            display: flex; align-items: center; gap: 10px; padding: 6px 10px 18px 10px;
-            border-bottom: 1px solid var(--border); margin-bottom: 14px;
+            display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px 8px;
+            border-bottom: 1px solid var(--border); margin-bottom: 12px;
         }
-        /* ÖZEL LOGO ALANI */
         .brand-logo-img {
             width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
             border: 2px solid var(--accent); flex-shrink: 0; background: var(--navy);
         }
-        .brand-name { font-weight: 800; font-size: 13px; color: var(--royal); line-height: 1.25; }
+        .brand-name { font-weight: 800; font-size: 12.5px; color: var(--royal); line-height: 1.25; }
 
         .side-nav { display: flex; flex-direction: column; gap: 4px; }
         .side-btn {
-            display: flex; align-items: center; gap: 12px; width: 100%;
-            padding: 11px 14px; border: none; border-radius: 10px; background: transparent;
+            display: flex; align-items: center; gap: 11px; width: 100%;
+            padding: 10px 13px; border: none; border-radius: 10px; background: transparent;
             color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer;
             text-align: left; transition: 0.18s;
         }
-        .side-btn span.ico { font-size: 17px; width: 22px; text-align: center; }
+        .side-btn span.ico { font-size: 16px; width: 22px; text-align: center; }
         .side-btn:hover { background: #f1f5f9; color: var(--royal); }
         .side-btn.active { background: #eff6ff; color: var(--accent); font-weight: 700; }
 
-        .sidebar-footer { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+        .sidebar-footer { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
         .user-pill {
-            display: flex; align-items: center; gap: 10px; padding: 10px;
+            display: flex; align-items: center; gap: 10px; padding: 9px;
             background: #f8fafc; border-radius: 12px; border: 1px solid var(--border);
         }
         .user-avatar {
@@ -71,78 +72,28 @@
             color: white; display: flex; align-items: center; justify-content: center; font-weight: 800;
         }
 
-        .main-content { flex: 1; padding: 20px 26px; max-width: calc(100% - 250px); }
-
-        /* MOBİL EŞLEME BİLGİ ÇUBUĞU */
-        .mobile-sync-banner {
-            background: #dbeafe; border: 1px solid #bfdbfe; color: #1e40af;
-            padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
-            margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;
-        }
-
-        .top-strip {
-            display: flex; justify-content: space-between; align-items: center; gap: 14px;
-            margin-bottom: 14px; flex-wrap: wrap;
-        }
-        .top-book-pill {
-            display: none; align-items: center; gap: 8px;
-            background: linear-gradient(135deg, #f59e0b, #ea580c);
-            color: white; padding: 8px 18px; border-radius: 999px;
-            font-size: 13px; font-weight: 800; cursor: pointer;
-            animation: pulseBook 1.8s infinite;
-        }
-        @keyframes pulseBook {
-            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
-            70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-        }
+        .main-content { flex: 1; padding: 18px 24px; max-width: calc(100% - 245px); }
 
         /* METALİK MAVİ HVT TARZI KAYAN YAZI */
         .metallic-marquee {
             background: linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb, #38bdf8);
-            color: white; padding: 10px 18px; border-radius: 12px; margin-bottom: 18px;
+            color: white; padding: 10px 18px; border-radius: 12px; margin-bottom: 16px;
             font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
             box-shadow: inset 0 1px 2px rgba(255,255,255,0.4), 0 6px 15px rgba(37, 99, 235, 0.22);
             border: 1px solid rgba(255,255,255,0.25);
         }
         .metallic-marquee marquee { width: 100%; display: block; }
 
-        /* CANLI DERS & KİTAP PDF BANNER */
-        .live-banner {
-            display: none; background: linear-gradient(135deg, #172554, #1e40af, #2563eb);
-            color: white; padding: 20px 24px; border-radius: 16px; margin-bottom: 20px;
-            border: 2px solid #60a5fa; box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
-        }
-        .live-tag {
-            display: inline-block; background: #ef4444; padding: 4px 11px; border-radius: 999px;
-            font-size: 11px; font-weight: 800; margin-bottom: 8px; animation: blink 1.2s infinite;
-        }
-        @keyframes blink { 50% { opacity: 0.6; } }
-        .live-book-row {
-            background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
-            padding: 12px 16px; border-radius: 12px; margin-top: 10px;
-            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-        }
-
+        /* HERO & KARTLAR */
         .hero-card {
             background: linear-gradient(125deg, #09132e 0%, #1e3a8a 55%, #2563eb 100%);
-            color: white; padding: 28px 32px; border-radius: 18px; margin-bottom: 18px;
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16); position: relative; overflow: hidden;
+            color: white; padding: 26px 30px; border-radius: 18px; margin-bottom: 18px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
         }
-        .quick-pills { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-        .q-pill {
-            background: white; border: 1px solid var(--border); padding: 8px 16px;
-            border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text);
-            cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;
-        }
-        .q-pill:hover { border-color: var(--accent); color: var(--accent); background: #eff6ff; }
-
-        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
-        .sum-box {
-            background: white; border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
-        }
-        .sum-box strong { font-size: 24px; color: var(--navy); display: block; }
-        .sum-box span { font-size: 12.5px; color: var(--muted); }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+        .sum-box { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+        .sum-box strong { font-size: 22px; color: var(--navy); display: block; }
+        .sum-box span { font-size: 12px; color: var(--muted); }
 
         .view-section { display: none; }
         .view-section.active { display: block; }
@@ -170,7 +121,6 @@
         .btn:hover { background: #1d4ed8; }
         .btn-full { width: 100%; margin-top: 8px; }
         .btn-amber { background: #d97706; }
-        .btn-amber:hover { background: #b45309; }
 
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
         th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
@@ -187,63 +137,106 @@
         .status-eksik { background: #ca8a04; }
         .status-getirmedi { background: #7f1d1d; }
         .status-gec { background: #ea580c; }
-        .status-gelmedi { background: #ea580c; }
+        .status-gelmedi { background: #c2410c; }
         .status-izinli { background: #4b5563; }
         .status-ertelendi { background: #2563eb; }
 
-        /* AKILLI TAHTA STÜDYOSU */
-        .studio-wrapper {
-            border-radius: 16px; overflow: hidden; border: 2px solid #1e293b;
-            box-shadow: 0 15px 35px rgba(15, 23, 42, 0.2); background: #0f172a;
+        /* =========================================================
+           REFERANS GÖRSELDEKİ AKILLI TAHTA & PDF STÜDYOSU TASARIMI
+           ========================================================= */
+        .board-shell {
+            background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
+            overflow: hidden; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+            display: flex; flex-direction: column;
         }
-        .studio-topbar {
-            background: linear-gradient(90deg, #0f172a, #1e293b); color: white;
-            padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between;
-            align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.12);
-        }
-        .studio-tools {
-            background: #1e293b; padding: 10px 16px; display: flex; flex-wrap: wrap;
-            gap: 8px; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-        .s-btn {
-            background: rgba(255,255,255,0.1); color: #f8fafc; border: 1px solid rgba(255,255,255,0.18);
-            padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
-            cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.15s;
-        }
-        .s-btn:hover { background: rgba(255,255,255,0.22); }
-        .s-btn.active { background: #2563eb; border-color: #60a5fa; box-shadow: 0 0 12px rgba(37,99,235,0.6); }
-        .palette { display: flex; gap: 5px; align-items: center; background: rgba(0,0,0,0.3); padding: 5px 8px; border-radius: 999px; }
-        .swatch {
-            width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85);
-            cursor: pointer; transition: transform 0.15s;
-        }
-        .swatch:hover, .swatch.selected { transform: scale(1.22); border-color: #fde047; }
 
-        .board-stage {
-            position: relative; width: 100%; height: 680px; background: #ffffff; overflow: hidden;
+        /* Üst Başlık Satırı (Dosya Adı + İşlenen Sayfa + Dikkat Çekici Ödev) */
+        .board-header-bar {
+            background: #ffffff; padding: 10px 16px; border-bottom: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
         }
-        .board-stage.grid-bg {
+        .board-doc-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .doc-title-text { font-weight: 800; font-size: 14px; color: #0f172a; }
+        .offline-pill {
+            background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700;
+            padding: 3px 9px; border-radius: 999px;
+        }
+
+        /* Sağ Üst: İşlenen Sayfa + Yanında Dikkat Çekici Ödev Kutusu */
+        .board-right-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .processed-page-box {
+            font-size: 14px; color: #334155; font-weight: 600; background: #f8fafc;
+            padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0;
+        }
+        .processed-page-box strong { color: #2563eb; font-size: 17px; font-weight: 900; }
+
+        .attention-hw-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: #ffffff; padding: 7px 14px; border-radius: 10px;
+            font-size: 12.5px; font-weight: 800; cursor: pointer;
+            box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
+            animation: hwPulse 1.7s infinite;
+        }
+        @keyframes hwPulse {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); transform: scale(1); }
+            70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); transform: scale(1.02); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); transform: scale(1); }
+        }
+
+        /* Görseldeki Gibi Ferah Beyaz/Gri Araç Çubuğu */
+        .board-ribbon {
+            background: #f8fafc; padding: 8px 14px; border-bottom: 1px solid #e2e8f0;
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        }
+        .rib-btn {
+            background: #ffffff; border: 1px solid #e2e8f0; color: #334155;
+            padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            cursor: pointer; display: inline-flex; flex-direction: column; align-items: center;
+            gap: 2px; min-width: 54px; transition: 0.15s;
+        }
+        .rib-btn span.r-ico { font-size: 15px; }
+        .rib-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+        .rib-btn.active { background: #2563eb; color: #ffffff; border-color: #1d4ed8; }
+        .rib-sep { width: 1px; height: 34px; background: #cbd5e1; margin: 0 4px; }
+
+        .color-circle-wrap { display: flex; align-items: center; gap: 5px; background: white; padding: 6px 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .c-dot { width: 18px; height: 18px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+        .c-dot.active { border-color: #0f172a; transform: scale(1.2); }
+
+        /* Orta Kaydırılabilir Çalışma Alanı (Ekstra Kaydırma Düğmesi Gerekmez!) */
+        .board-scroll-area {
+            position: relative; width: 100%; height: 640px; overflow-y: auto; overflow-x: auto;
+            background: #e2e8f0; display: flex; justify-content: center; padding: 18px;
+        }
+        .page-stage {
+            position: relative; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            width: 820px; min-height: 1100px; flex-shrink: 0;
+        }
+        .page-stage.grid-paper {
             background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
-            background-size: 28px 28px;
+            background-size: 24px 24px;
         }
-        .board-stage.lined-bg {
-            background-image: linear-gradient(#cbd5e1 1px, transparent 1px);
-            background-size: 100% 34px;
+        #pdfRenderCanvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+        #drawLayerCanvas { position: absolute; top: 0; left: 0; z-index: 2; cursor: crosshair; }
+
+        #spotOverlay {
+            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.72);
+            z-index: 4; pointer-events: none; display: none;
         }
-        #pdfViewerFrame {
-            position: absolute; inset: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none;
+
+        /* Alt Durum Çubuğu (Görseldeki Gibi Sayfa Geçişi, Zoom, Kronometre) */
+        .board-footer-bar {
+            background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 8px 16px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+            font-size: 12.5px; color: #334155;
         }
-        #pdfViewerFrame.interact-mode { pointer-events: auto; }
-        #smartCanvas {
-            position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; cursor: crosshair; touch-action: none;
+        .page-nav-group { display: flex; align-items: center; gap: 8px; }
+        .p-btn {
+            background: white; border: 1px solid #cbd5e1; border-radius: 6px;
+            padding: 4px 10px; cursor: pointer; font-weight: 700;
         }
-        #smartCanvas.pass-through { pointer-events: none; }
-        #laserDot {
-            position: absolute; width: 18px; height: 18px; border-radius: 50%;
-            background: radial-gradient(circle, #ffffff 0%, #ef4444 45%, rgba(239,68,68,0) 75%);
-            box-shadow: 0 0 16px 6px rgba(239, 68, 68, 0.85);
-            pointer-events: none; z-index: 5; display: none; transform: translate(-50%, -50%);
-        }
+        .p-btn:hover { background: #eff6ff; }
 
         @media(max-width: 900px) {
             .app-shell { flex-direction: column; }
@@ -259,24 +252,24 @@
     <div id="loginScreen">
         <div class="login-box">
             <h3>🛡️ AE Ders Ödev Okul Takip</h3>
-            <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Sisteme giriş yapın, rolünüzü seçin ve şifrenizi kaydedin.</p>
+            <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Bilgilerinizi girin, rolünüzü seçin ve oturumu kaydedin.</p>
             <input type="text" id="usernameInput" placeholder="Adınız / Kullanıcı Adı">
             <input type="password" id="passwordInput" placeholder="Şifreniz">
             <select id="roleSelect">
-                <option value="student">👨‍🎓 Öğrenci Portalı (Telefon Uyumlu)</option>
+                <option value="student">👨‍🎓 Öğrenci Portalı</option>
                 <option value="teacher">👨‍🏫 Öğretmen / Yönetim Portalı</option>
             </select>
-            <button class="btn btn-full" onclick="handleLogin()">Giriş Yap ve Cihazı Eşle 🔑</button>
+            <button class="btn btn-full" onclick="handleLogin()">Giriş Yap ve Şifreyi Kaydet 🔑</button>
         </div>
     </div>
 
     <div class="app-shell">
-        <!-- SOL DİKEY KURUMSAL MENÜ VE ÖZEL LOGO -->
+        <!-- SOL DİKEY MENÜ -->
         <aside class="sidebar">
             <div>
                 <div class="brand-header">
-                    <!-- BURAYA KENDİ LOGONUN URL'SİNİ VEYA DOSYA ADINI KOYABİLİRSİN -->
-                    <img src="logo.jpg" alt="AE Logo" class="brand-logo-img">                   <div class="brand-name">AE DERS ÖDEV<br>OKUL TAKİP SİSTEMİ</div>
+                    <img src="logo.jpg" alt="AE Logo" class="brand-logo-img" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3233/3233491.png'">
+                    <div class="brand-name">AE DERS ÖDEV<br>OKUL TAKİP SİSTEMİ</div>
                 </div>
 
                 <nav class="side-nav">
@@ -284,6 +277,7 @@
                     <button class="side-btn" id="nav-agenda" onclick="switchView('agenda')"><span class="ico">📅</span>Ajandam</button>
                     <button class="side-btn" id="nav-schedule" onclick="switchView('schedule')"><span class="ico">⏰</span>Ders Programı</button>
                     <button class="side-btn" id="nav-board" onclick="switchView('board')"><span class="ico">🖥️</span>Akıllı Tahta & PDF</button>
+                    <button class="side-btn" id="nav-homework" onclick="switchView('homework')"><span class="ico">📚</span>Ödev Merkezi</button>
                     <button class="side-btn" id="nav-classes" onclick="switchView('classes')"><span class="ico">🏫</span>Sınıflarım</button>
                     <button class="side-btn" id="nav-tracking" onclick="switchView('tracking')"><span class="ico">📊</span>Öğrenci Takip Merkezi</button>
                     <button class="side-btn teacher-only" id="nav-admin" onclick="switchView('admin')"><span class="ico">⚙️</span>Yönetim Paneli</button>
@@ -304,68 +298,34 @@
 
         <!-- SAĞ ANA İÇERİK -->
         <main class="main-content">
-            <!-- MOBİL CİHAZ EŞLEME BİLGİ BARI -->
-            <div class="mobile-sync-banner">
-                <span>📱 Telefon Eşleme Aktif: Canlı dersler ve ödevler tüm cihazlarla senkronize!</span>
-                <button class="btn" style="padding:4px 10px; font-size:11px;" onclick="alert('Bu cihaz AE sistemine başarıyla eşlendi!')">Eşleme Durumu: Tamam ✓</button>
-            </div>
-
-            <div class="top-strip">
-                <div style="font-size:12.5px; color:var(--muted); font-weight:600;" id="todayDateText">1 Aralık Salı</div>
-                <div id="topBookPill" class="top-book-pill" onclick="switchView('board')">
-                    📖 AKTİF KİTAP: <span id="topBookText">Yok</span>
-                </div>
-            </div>
-
             <!-- METALİK MAVİ HVT TARZI KAYAN YAZI -->
             <div class="metallic-marquee">
-                <marquee id="marqueeText" behavior="scroll" direction="left">⚡ AE Ders Ödev Okul Takip Sistemine Hoş Geldiniz! • Telefon uyumlu yönetim, APK desteği ve akıllı tahta stüdyosu aktif! 🚀</marquee>
+                <marquee id="marqueeText" behavior="scroll" direction="left">⚡ AE Ders Ödev Okul Takip Sistemine Hoş Geldiniz! • Dahili PDF motoru, Ödev Merkezi ve Akıllı Tahta stüdyosu hazır! 🚀</marquee>
             </div>
 
-            <!-- DERS İŞLENİRKEN VE KİTAP PDF AÇIKKEN GÖRÜNEN CANLI PANEL -->
-            <div id="liveBanner" class="live-banner">
-                <div class="live-tag">🔴 ŞU AN DERS İŞLENİYOR • KİTAP PDF AÇIK</div>
-                <h2 id="liveLessonTitle" style="margin:0; font-size:21px;">Ders Başlığı</h2>
-                <div class="live-book-row">
-                    <div>
-                        <div style="font-size:11px; opacity:0.85;">AÇIK KAYNAK KİTAP VE SAYFA</div>
-                        <div style="font-size:17px; font-weight:800; color:#fde047; margin-top:2px;">
-                            📖 <span id="liveBookName">Kitap</span> — Sayfa: <span id="liveBookPage">-</span>
-                        </div>
-                    </div>
-                    <button class="btn btn-amber" onclick="openBookInSmartBoard()">🖥️ Akıllı Tahtada PDF Aç</button>
-                </div>
-            </div>
-
-            <!-- 1. BUGÜN (ANA DASHBOARD) -->
+            <!-- 1. BUGÜN (ANA PANEL) -->
             <div id="view-home" class="view-section active">
                 <div class="hero-card">
                     <div style="font-size:11px; letter-spacing:1px; opacity:0.8; font-weight:700;">AE DERS & SINIF YÖNETİMİ</div>
-                    <h1 id="welcomeText" style="margin:4px 0 6px 0; font-size:28px;">Bugün</h1>
+                    <h1 id="welcomeText" style="margin:4px 0 6px 0; font-size:26px;">Bugün</h1>
                     <p id="welcomeSub" style="margin:0; opacity:0.9; font-size:14px;">Hoş Geldiniz</p>
                 </div>
 
-                <div class="quick-pills">
-                    <button class="q-pill" onclick="switchView('agenda')">📅 Ajandam</button>
-                    <button class="q-pill" onclick="switchView('tracking')">📝 Ödev & Takip Merkezi</button>
-                    <button class="q-pill" onclick="switchView('board')">🖥️ Akıllı Tahta Stüdyosu</button>
-                    <button class="q-pill teacher-only" onclick="switchView('admin')">⚙️ Kurum & Sınıf Yönetimi</button>
-                </div>
-
                 <div class="summary-grid">
-                    <div class="sum-box"><strong id="statHwCount">0</strong><span>Aktif Ödev / Görev</span></div>
-                    <div class="sum-box"><strong id="statScheduleCount">0</strong><span>Programdaki Ders Saati</span></div>
-                    <div class="sum-box"><strong id="statClassCount">0</strong><span>Tanımlı Sınıf / Şube</span></div>
+                    <div class="sum-box"><strong id="statHwCount">0</strong><span>Ödev Merkezindeki Görev</span></div>
+                    <div class="sum-box"><strong id="statActiveBook">Yok</strong><span>Aktif Kitap / Sayfa</span></div>
+                    <div class="sum-box"><strong id="statScheduleCount">0</strong><span>Ders Programı Saati</span></div>
+                    <div class="sum-box"><strong id="statClassCount">0</strong><span>Kayıtlı Sınıf</span></div>
                 </div>
 
                 <div class="grid-2">
                     <div class="card">
-                        <h3>⏰ Bugünün Akışı (Ders Programı)</h3>
+                        <h3>⏰ Bugünün Ders Programı</h3>
                         <div id="homeScheduleSummary">Bugün programda ders yok.</div>
                     </div>
                     <div class="card">
-                        <h3>📖 Son Verilen Ödevler & Kitap Sayfaları</h3>
-                        <div id="homeHomeworkSummary">Bugün görev yok.</div>
+                        <h3>📚 Ödev Merkezi Son Kayıtlar</h3>
+                        <div id="homeHomeworkSummary">Henüz ödev kaydı yok.</div>
                     </div>
                 </div>
             </div>
@@ -373,7 +333,7 @@
             <!-- 2. AJANDAM -->
             <div id="view-agenda" class="view-section">
                 <div class="card">
-                    <h3>📅 Ajandam & Sınav / Etkinlik Takvimi</h3>
+                    <h3>📅 Ajandam & Sınav Takvimi</h3>
                     <div class="grid-3 teacher-only">
                         <input type="date" id="agendaDate">
                         <input type="text" id="agendaTitle" placeholder="Not / Sınav / Etkinlik Başlığı">
@@ -383,7 +343,7 @@
                 </div>
             </div>
 
-            <!-- 3. DERS PROGRAMI & SAAT GİRİŞİ -->
+            <!-- 3. DERS PROGRAMI -->
             <div id="view-schedule" class="view-section">
                 <div class="card">
                     <h3>⏰ Ders Programı ve Ders Saati Girişi</h3>
@@ -398,7 +358,7 @@
                             <option value="Pazar">Pazar</option>
                         </select>
                         <input type="text" id="schedTime" placeholder="Ders Saati (Örn: 09:00 - 09:40)">
-                        <input type="text" id="schedLesson" placeholder="Ders & Sınıf (Örn: 8/A Matematik)">
+                        <input type="text" id="schedLesson" placeholder="Ders & Sınıf (Örn: 7/A Fen Bilimleri)">
                     </div>
                     <button class="btn btn-full teacher-only" onclick="addSchedule()">Ders Saatini Ekle ⏰</button>
 
@@ -411,93 +371,113 @@
                 </div>
             </div>
 
-            <!-- 4. GELİŞMİŞ AKILLI TAHTA & PDF STÜDYOSU -->
+            <!-- 4. REFERANS GÖRSELDEKİ AKILLI TAHTA & DAHİLİ PDF STÜDYOSU -->
             <div id="view-board" class="view-section">
-                <div class="studio-wrapper" id="studioContainer">
-                    <div class="studio-topbar">
-                        <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:8px;">
-                            🎨 AE Akıllı Tahta & Kitap PDF Stüdyosu
+                <div class="board-shell" id="boardFullscreenTarget">
+                    <!-- Üst Başlık: Dosya Adı + Sağda İşlenen Sayfa ve Dikkat Çekici Ödev -->
+                    <div class="board-header-bar">
+                        <div class="board-doc-info">
+                            <label class="btn" style="padding:6px 12px; font-size:12px; cursor:pointer; margin:0;">
+                                📂 PDF Seç (Dahili Sistem)
+                                <input type="file" id="nativePdfInput" accept="application/pdf" style="display:none;">
+                            </label>
+                            <span class="doc-title-text" id="loadedPdfName">AE-Akilli-Tahta-Belgesi.pdf</span>
+                            <span class="offline-pill">✓ Çevrimdışı hazır</span>
                         </div>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                            <input type="file" id="localPdfUpload" accept="application/pdf" style="width:auto; margin:0; padding:5px; background:white; color:#0f172a; font-size:12px;">
-                            <input type="text" id="boardPdfUrl" placeholder="PDF Bağlantısı yapıştır..." style="width:200px; margin:0; padding:6px 10px; font-size:12px;">
-                            <button class="s-btn active" onclick="loadPdfFromUrl()">📄 PDF Aç</button>
-                            <button class="s-btn" onclick="toggleFullScreenBoard()">⛶ Tam Ekran</button>
+
+                        <!-- İŞLENEN SAYFANIN YANINDA DİKKAT ÇEKİCİ ÖDEV ÖGESİ -->
+                        <div class="board-right-status">
+                            <div class="processed-page-box">
+                                İşlenen sayfa: <strong id="processedPageDisplay">1</strong>
+                            </div>
+                            <div id="boardAttentionHw" class="attention-hw-badge" onclick="switchView('homework')" title="Ödev Merkezine Git">
+                                📖 ÖDEV: <span id="boardAttentionHwText">Henüz ödev verilmedi</span>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="studio-tools">
-                        <button class="s-btn active" id="tool-pen" onclick="setTool('pen')">✏️ Kalem</button>
-                        <button class="s-btn" id="tool-highlighter" onclick="setTool('highlighter')">🖍️ Fosforlu</button>
-                        <button class="s-btn" id="tool-laser" onclick="setTool('laser')">🔴 Lazer</button>
-                        <button class="s-btn" id="tool-text" onclick="setTool('text')">🔤 Metin</button>
-                        <button class="s-btn" id="tool-line" onclick="setTool('line')">📏 Çizgi</button>
-                        <button class="s-btn" id="tool-arrow" onclick="setTool('arrow')">↗️ Ok</button>
-                        <button class="s-btn" id="tool-rect" onclick="setTool('rect')">⬜ Kutu</button>
-                        <button class="s-btn" id="tool-circle" onclick="setTool('circle')">⭕ Daire</button>
-                        <button class="s-btn" id="tool-eraser" onclick="setTool('eraser')">🧽 Silgi</button>
-                        <button class="s-btn" id="tool-scroll" onclick="setTool('scroll')">✋ PDF Kaydır</button>
+                    <!-- Görseldeki Gibi Ferah Araç Çubuğu -->
+                    <div class="board-ribbon">
+                        <button class="rib-btn" onclick="undoDraw()"><span class="r-ico">↩️</span>Geri Al</button>
+                        <button class="rib-btn" onclick="redoDraw()"><span class="r-ico">↪️</span>İleri Al</button>
+                        <div class="rib-sep"></div>
 
-                        <div class="palette">
-                            <div class="swatch selected" style="background:#ef4444;" onclick="setColor('#ef4444', this)"></div>
-                            <div class="swatch" style="background:#2563eb;" onclick="setColor('#2563eb', this)"></div>
-                            <div class="swatch" style="background:#16a34a;" onclick="setColor('#16a34a', this)"></div>
-                            <div class="swatch" style="background:#eab308;" onclick="setColor('#eab308', this)"></div>
-                            <div class="swatch" style="background:#9333ea;" onclick="setColor('#9333ea', this)"></div>
-                            <div class="swatch" style="background:#ec4899;" onclick="setColor('#ec4899', this)"></div>
-                            <div class="swatch" style="background:#f97316;" onclick="setColor('#f97316', this)"></div>
-                            <div class="swatch" style="background:#06b6d4;" onclick="setColor('#06b6d4', this)"></div>
-                            <div class="swatch" style="background:#0f172a;" onclick="setColor('#0f172a', this)"></div>
-                            <div class="swatch" style="background:#ffffff;" onclick="setColor('#ffffff', this)"></div>
+                        <button class="rib-btn active" id="t-pen" onclick="selectBoardTool('pen')"><span class="r-ico">✏️</span>Kalem</button>
+                        <button class="rib-btn" id="t-highlighter" onclick="selectBoardTool('highlighter')"><span class="r-ico">🖍️</span>Fosforlu</button>
+                        <button class="rib-btn" id="t-eraser" onclick="selectBoardTool('eraser')"><span class="r-ico">🧽</span>Silgi</button>
+                        <div class="rib-sep"></div>
+
+                        <button class="rib-btn" id="t-line" onclick="selectBoardTool('line')"><span class="r-ico">📏</span>Çizgi</button>
+                        <button class="rib-btn" id="t-rect" onclick="selectBoardTool('rect')"><span class="r-ico">⬜</span>Kutu</button>
+                        <button class="rib-btn" id="t-circle" onclick="selectBoardTool('circle')"><span class="r-ico">⭕</span>Daire</button>
+                        <button class="rib-btn" id="t-crop" onclick="selectBoardTool('crop')"><span class="r-ico">✂️</span>Soru Kopar</button>
+                        <button class="rib-btn" onclick="toggleGridPaper()"><span class="r-ico">📄</span>Çözüm Kağıdı</button>
+                        <button class="rib-btn" id="t-text" onclick="selectBoardTool('text')"><span class="r-ico">T</span>Metin</button>
+                        <button class="rib-btn" id="t-spot" onclick="selectBoardTool('spot')"><span class="r-ico">🔦</span>Spot</button>
+                        <div class="rib-sep"></div>
+
+                        <!-- Renk Seçici -->
+                        <div class="color-circle-wrap">
+                            <div class="c-dot active" style="background:#ef4444;" onclick="setPenColor('#ef4444', this)"></div>
+                            <div class="c-dot" style="background:#2563eb;" onclick="setPenColor('#2563eb', this)"></div>
+                            <div class="c-dot" style="background:#16a34a;" onclick="setPenColor('#16a34a', this)"></div>
+                            <div class="c-dot" style="background:#0f172a;" onclick="setPenColor('#0f172a', this)"></div>
+                            <div class="c-dot" style="background:#9333ea;" onclick="setPenColor('#9333ea', this)"></div>
                         </div>
 
-                        <select id="brushSize" style="width:auto; margin:0; padding:5px 8px; font-size:12px;">
-                            <option value="3">İnce (3px)</option>
-                            <option value="6" selected>Orta (6px)</option>
-                            <option value="12">Kalın (12px)</option>
-                            <option value="22">Çok Kalın (22px)</option>
+                        <select id="penThickness" style="width:auto; margin:0; padding:6px 10px; font-size:12px;">
+                            <option value="2">İnce</option>
+                            <option value="4" selected>Orta</option>
+                            <option value="9">Kalın</option>
                         </select>
 
-                        <select id="boardBgSelect" onchange="changeBoardBg(this.value)" style="width:auto; margin:0; padding:5px 8px; font-size:12px;">
-                            <option value="white">Beyaz Tahta / PDF</option>
-                            <option value="grid">Kareli Matematik</option>
-                            <option value="lined">Çizgili Defter</option>
-                        </select>
-
-                        <button class="s-btn" onclick="undoCanvas()">↩️ Geri Al</button>
-                        <button class="s-btn" style="background:#059669;" onclick="downloadBoardImage()">💾 Kaydet</button>
-                        <button class="s-btn" style="background:#dc2626;" onclick="clearCanvas()">🗑️ Temizle</button>
+                        <button class="rib-btn" onclick="saveBoardPng()"><span class="r-ico">💾</span>Kaydet</button>
+                        <button class="rib-btn" onclick="clearDrawLayer()" style="color:#dc2626;"><span class="r-ico">🗑️</span>Temizle</button>
+                        <button class="rib-btn" onclick="toggleFullScreen()"><span class="r-ico">⛶</span>Tam Ekran</button>
                     </div>
 
-                    <div class="board-stage" id="boardStage">
-                        <iframe id="pdfViewerFrame" src=""></iframe>
-                        <canvas id="smartCanvas"></canvas>
-                        <div id="laserDot"></div>
+                    <!-- Kaydırılabilir PDF + Çizim Tuvali (Ekstra Kaydırma Düğmesi Olmadan Doğrudan Kayar!) -->
+                    <div class="board-scroll-area" id="boardScrollArea">
+                        <div class="page-stage" id="pageStage">
+                            <canvas id="pdfRenderCanvas"></canvas>
+                            <canvas id="drawLayerCanvas"></canvas>
+                            <div id="spotOverlay"></div>
+                        </div>
+                    </div>
+
+                    <!-- Alt Sayfa Geçiş, Yakınlaştırma ve Kronometre Çubuğu -->
+                    <div class="board-footer-bar">
+                        <div class="page-nav-group">
+                            <button class="p-btn" onclick="changePdfPage(-1)">◀</button>
+                            <span>Sayfa: <strong id="currentPageNum">1</strong> / <span id="totalPageNum">1</span></span>
+                            <button class="p-btn" onclick="changePdfPage(1)">▶</button>
+                            <span style="margin-left:10px;">Yakınlaştırma:</span>
+                            <button class="p-btn" onclick="changePdfZoom(-0.15)">−</button>
+                            <strong id="zoomLevelText">100%</strong>
+                            <button class="p-btn" onclick="changePdfZoom(0.15)">+</button>
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span>⏱️ Ders Süresi: <strong id="lessonTimerText">00:00</strong></span>
+                            <button class="p-btn" onclick="toggleTimer()" id="timerToggleBtn">▶ Başlat</button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 5. SINIFLARIM -->
-            <div id="view-classes" class="view-section">
-                <div class="card">
-                    <h3>🏫 Sınıflarım & Şube Listesi</h3>
-                    <div class="grid-3" id="classesGrid"></div>
-                </div>
-            </div>
-
-            <!-- 6. ÖĞRENCİ TAKİP MERKEZİ -->
-            <div id="view-tracking" class="view-section">
+            <!-- 5. ÖDEV MERKEZİ (YENİ MODÜL) -->
+            <div id="view-homework" class="view-section">
                 <div class="card teacher-only">
-                    <h3>📊 Yeni Ödev & Kitap Sayfası Tanımla</h3>
+                    <h3>📚 Ödev Merkezi — Yeni Ödev & Kitap Sayfası Ver</h3>
                     <div class="grid-2">
-                        <input type="text" id="subject" placeholder="Ders Adı (Örn: Matematik)">
-                        <input type="text" id="title" placeholder="Konu / Ödev Başlığı">
+                        <input type="text" id="subject" placeholder="Ders Adı (Örn: Fen Bilimleri)">
+                        <input type="text" id="title" placeholder="Konu / Etkinlik Başlığı">
                     </div>
                     <div class="grid-2">
-                        <input type="text" id="hwBook" placeholder="Kitap Adı (Yukarıda dikkat çekici olarak görünür)">
-                        <input type="text" id="hwPage" placeholder="Sayfa Numarası (Örn: Sayfa 64-70)">
+                        <input type="text" id="hwBook" placeholder="Kitap Adı (Tahtada İşlenen Sayfa yanında görünür)">
+                        <input type="text" id="hwPage" placeholder="Ödev Sayfası (Örn: Sayfa 14-18)">
                     </div>
-                    <textarea id="desc" rows="2" placeholder="Ödev açıklaması..."></textarea>
+                    <textarea id="desc" rows="2" placeholder="Ödev yönergesi ve detayları..."></textarea>
                     <label style="font-size:12.5px; font-weight:bold;">Başlangıç Durumu:</label>
                     <select id="initialStatus">
                         <option value="yapti">Yaptı (Yeşil)</option>
@@ -509,43 +489,46 @@
                         <option value="izinli">İzinli (Gri)</option>
                         <option value="ertelendi">Ertelendi (Mavi)</option>
                     </select>
-                    <button class="btn btn-full" onclick="publishHomework()">Yayınla ve Bildirim Gönder 🚀</button>
+                    <button class="btn btn-full" onclick="publishHomework()">Ödevi Yayınla ve Tahtaya Sabitle 🚀</button>
                 </div>
 
                 <div class="card">
-                    <h3>📋 Öğrenci Ödev & Durum Takip Listesi</h3>
+                    <h3>📋 Ödev Merkezi — Aktif Ödevler ve Kitap Sayfaları</h3>
+                    <div id="homeworkCenterList"></div>
+                </div>
+            </div>
+
+            <!-- 6. SINIFLARIM -->
+            <div id="view-classes" class="view-section">
+                <div class="card">
+                    <h3>🏫 Sınıflarım & Şubeler</h3>
+                    <div class="grid-3" id="classesGrid"></div>
+                </div>
+            </div>
+
+            <!-- 7. ÖĞRENCİ TAKİP MERKEZİ -->
+            <div id="view-tracking" class="view-section">
+                <div class="card">
+                    <h3>📊 Öğrenci Takip Merkezi — Durum & Performans Çizelgesi</h3>
                     <div id="trackingList"></div>
                 </div>
             </div>
 
-            <!-- 7. YÖNETİM PANELİ -->
+            <!-- 8. YÖNETİM PANELİ -->
             <div id="view-admin" class="view-section">
                 <div class="grid-2">
                     <div class="card">
                         <h3>🏫 Yeni Sınıf / Şube Oluştur</h3>
-                        <input type="text" id="classNameInput" placeholder="Sınıf Adı (Örn: 8/A Sayısal)">
+                        <input type="text" id="classNameInput" placeholder="Sınıf Adı (Örn: 7/A Sınıfı)">
                         <input type="text" id="classTeacherInput" placeholder="Sorumlu Öğretmen">
                         <input type="text" id="classStudentsInput" placeholder="Öğrenciler (Virgülle ayırın)">
-                        <button class="btn btn-full" onclick="addClass()">Sınıfı Sisteme Kaydet +</button>
+                        <button class="btn btn-full" onclick="addClass()">Sınıfı Kaydet +</button>
                     </div>
 
                     <div class="card">
-                        <h3>🔴 Canlı Ders & Aktif Kitap PDF Başlat</h3>
-                        <input type="text" id="liveLessonInput" placeholder="İşlenen Ders (Örn: Fen Bilimleri - DNA)">
-                        <input type="text" id="liveBookInput" placeholder="Aktif Kitap Adı">
-                        <div class="grid-2">
-                            <input type="text" id="livePageInput" placeholder="Sayfa (Örn: 88-92)">
-                            <input type="text" id="livePdfInput" placeholder="Kitap PDF URL">
-                        </div>
-                        <button class="btn btn-amber btn-full" onclick="publishLiveLesson()">📖 Dersi ve Kitabı Yukarıda Yayınla</button>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <h3>📢 Üst Kayan Duyuru Şeridini Güncelle</h3>
-                    <div class="grid-2">
-                        <input type="text" id="marqueeInput" placeholder="Yeni kayan yazı metnini yazın...">
-                        <button class="btn" onclick="updateMarquee()">Duyuruyu Yayınla 📢</button>
+                        <h3>📢 Üst Kayan Duyuru Şeridini Güncelle</h3>
+                        <input type="text" id="marqueeInput" placeholder="Yeni kayan yazı metni...">
+                        <button class="btn btn-full" onclick="updateMarquee()">Duyuruyu Güncelle 📢</button>
                     </div>
                 </div>
             </div>
@@ -553,8 +536,12 @@
     </div>
 
 <script>
+    // PDF.js Worker Ayarı
+    if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
     let currentRole = 'student';
-    let currentPdfUrl = '';
 
     window.onload = function() {
         const savedUser = localStorage.getItem('ae_username');
@@ -567,7 +554,7 @@
             document.getElementById('loginScreen').style.display = 'none';
             applyRoleUI(savedUser, savedRole);
         }
-        initCanvas();
+        initBoardEngine();
         loadAllData();
     };
 
@@ -590,7 +577,7 @@
         document.getElementById('sideUserName').innerText = user;
         document.getElementById('sideUserRole').innerText = role === 'teacher' ? 'Öğretmen / Yönetim' : 'Öğrenci Portalı';
         document.getElementById('avatarLetter').innerText = user.charAt(0).toUpperCase();
-        document.getElementById('welcomeSub').innerText = `${user} • ${role === 'teacher' ? 'Yönetim ve Öğretmen Ekranı' : 'Öğrenci Ders Takip Ekranı'}`;
+        document.getElementById('welcomeSub').innerText = `${user} • ${role === 'teacher' ? 'Yönetim ve Akıllı Tahta Paneli' : 'Öğrenci Takip Ekranı'}`;
 
         document.querySelectorAll('.teacher-only').forEach(el => {
             el.style.display = role === 'teacher' ? '' : 'none';
@@ -610,7 +597,6 @@
         document.getElementById('view-' + viewName).classList.add('active');
         const navBtn = document.getElementById('nav-' + viewName);
         if (navBtn) navBtn.classList.add('active');
-        if (viewName === 'board') setTimeout(resizeCanvas, 50);
     }
 
     function updateMarquee() {
@@ -622,6 +608,7 @@
         alert('Üst kayan duyuru güncellendi!');
     }
 
+    // WEB PUSH BİLDİRİM
     async function requestNotificationPermission() {
         if ('serviceWorker' in navigator && 'PushManager' in window) {
             try {
@@ -643,27 +630,7 @@
     }
     requestNotificationPermission();
 
-    async function publishLiveLesson() {
-        const lesson = document.getElementById('liveLessonInput').value.trim();
-        const book = document.getElementById('liveBookInput').value.trim();
-        const page = document.getElementById('livePageInput').value.trim();
-        const pdfUrl = document.getElementById('livePdfInput').value.trim();
-        if (!lesson || !book) return alert('Lütfen ders ve kitap adını girin.');
-
-        await fetch('/api/live-lesson', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lesson, book, page: page || 'Belirtilmedi', pdfUrl })
-        });
-        alert('Canlı ders ve aktif kitap yukarıya sabitlendi!');
-        loadAllData();
-    }
-
-    function openBookInSmartBoard() {
-        switchView('board');
-        if (currentPdfUrl) document.getElementById('pdfViewerFrame').src = currentPdfUrl;
-    }
-
+    // ÖDEV MERKEZİ YAYINLA
     async function publishHomework() {
         const subject = document.getElementById('subject').value.trim();
         const title = document.getElementById('title').value.trim();
@@ -678,7 +645,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ subject, title, book, page, desc, status })
         });
-        alert('Ödev yayınlandı ve bildirim gönderildi!');
+        alert('Ödev yayınlandı ve Akıllı Tahta üst çubuğuna eklendi!');
         document.getElementById('subject').value = '';
         document.getElementById('title').value = '';
         document.getElementById('hwBook').value = '';
@@ -696,6 +663,7 @@
         loadAllData();
     }
 
+    // AJANDA, DERS PROGRAMI & SINIFLAR
     function addAgenda() {
         const date = document.getElementById('agendaDate').value;
         const title = document.getElementById('agendaTitle').value.trim();
@@ -732,12 +700,12 @@
         const students = document.getElementById('classStudentsInput').value.trim();
         if (!name) return alert('Sınıf adı girin.');
         const list = JSON.parse(localStorage.getItem('ae_classes') || '[]');
-        list.push({ id: Date.now(), name, teacher: teacher || 'Belirtilmedi', students: students || 'Henüz öğrenci eklenmedi' });
+        list.push({ id: Date.now(), name, teacher: teacher || 'Belirtilmedi', students: students || 'Öğrenci listesi boş' });
         localStorage.setItem('ae_classes', JSON.stringify(list));
         document.getElementById('classNameInput').value = '';
         document.getElementById('classTeacherInput').value = '';
         document.getElementById('classStudentsInput').value = '';
-        alert('Sınıf başarıyla oluşturuldu!');
+        alert('Sınıf kaydedildi!');
         renderLocalModules();
     }
 
@@ -773,7 +741,7 @@
         const classes = JSON.parse(localStorage.getItem('ae_classes') || '[]');
         document.getElementById('statClassCount').innerText = classes.length;
         document.getElementById('classesGrid').innerHTML = classes.length === 0
-            ? '<p style="color:var(--muted); font-size:13px;">Henüz sınıf oluşturulmadı. Yönetim Panelinden ekleyebilirsiniz.</p>'
+            ? '<p style="color:var(--muted); font-size:13px;">Henüz sınıf oluşturulmadı.</p>'
             : classes.map(c => `
                 <div class="item-box" style="border-left:4px solid var(--accent);">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -791,22 +759,19 @@
     async function loadAllData() {
         renderLocalModules();
         try {
-            const liveRes = await fetch('/api/live-lesson');
-            const live = await liveRes.json();
-            if (live && live.book) {
-                currentPdfUrl = live.pdfUrl || '';
-                document.getElementById('topBookPill').style.display = 'inline-flex';
-                document.getElementById('topBookText').innerText = `${live.book} (Syf: ${live.page})`;
-
-                document.getElementById('liveBanner').style.display = 'block';
-                document.getElementById('liveLessonTitle').innerText = live.lesson;
-                document.getElementById('liveBookName').innerText = live.book;
-                document.getElementById('liveBookPage').innerText = live.page;
-            }
-
             const res = await fetch('/api/homeworks');
             const list = await res.json();
             document.getElementById('statHwCount').innerText = list.length;
+
+            // Akıllı Tahtadaki "İşlenen Sayfa" yanındaki dikkat çekici ÖDEV rozetini güncelle
+            if (list.length > 0) {
+                const latest = list[0];
+                const hwLabel = latest.book
+                    ? `${latest.book} (Syf: ${latest.page || '-'})`
+                    : `${latest.subject}: ${latest.title}`;
+                document.getElementById('boardAttentionHwText').innerText = hwLabel;
+                document.getElementById('statActiveBook').innerText = hwLabel;
+            }
 
             const statusLabels = {
                 yapti: 'YAPTI', yapmadi: 'YAPMADI', eksik: 'EKSİK',
@@ -835,56 +800,90 @@
                 </div>
             `;
 
-            document.getElementById('trackingList').innerHTML = list.length === 0
-                ? '<p style="color:var(--muted); font-size:13px;">Henüz takip kaydı bulunmuyor.</p>'
+            const html = list.length === 0
+                ? '<p style="color:var(--muted); font-size:13px;">Henüz ödev kaydı bulunmuyor.</p>'
                 : list.map(renderCard).join('');
 
+            document.getElementById('homeworkCenterList').innerHTML = html;
+            document.getElementById('trackingList').innerHTML = html;
             document.getElementById('homeHomeworkSummary').innerHTML = list.length === 0
                 ? '<p style="color:var(--muted); font-size:13px;">Bugün görev yok.</p>'
                 : list.slice(0, 3).map(renderCard).join('');
         } catch (e) { console.error(e); }
     }
 
-    let canvas, ctx, isDrawing = false, currentTool = 'pen', currentColor = '#ef4444';
-    let startX = 0, startY = 0, snapshot, historyStack = [];
+    // =========================================================================
+    // KENDİ DAHİLİ PDF MOTORUMUZ (PDF.js) + AKILLI TAHTA ÇİZİM STÜDYOSU
+    // (Ekstra Kaydırma Düğmesi Olmadan Doğrudan Sayfa İçi Kaydırma ve Çizim)
+    // =========================================================================
+    let pdfDoc = null, currentPage = 1, pdfScale = 1.25;
+    let pdfCanvas, pdfCtx, drawCanvas, drawCtx;
+    let isDrawing = false, activeTool = 'pen', penColor = '#ef4444';
+    let startX = 0, startY = 0, snapImg, undoStack = [], redoStack = [];
+    let pageDrawings = {}; // Her sayfanın çizimini hafızada tutar
 
-    function initCanvas() {
-        canvas = document.getElementById('smartCanvas');
-        ctx = canvas.getContext('2d');
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
+    function initBoardEngine() {
+        pdfCanvas = document.getElementById('pdfRenderCanvas');
+        pdfCtx = pdfCanvas.getContext('2d');
+        drawCanvas = document.getElementById('drawLayerCanvas');
+        drawCtx = drawCanvas.getContext('2d');
 
-        const laser = document.getElementById('laserDot');
+        // Varsayılan boş tahta boyutunu ayarla
+        setStageDimensions(820, 1100);
 
-        const getPos = (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-            return { x: clientX - rect.left, y: clientY - rect.top };
+        // Dahili PDF Dosyası Seçildiğinde
+        document.getElementById('nativePdfInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('loadedPdfName').innerText = file.name;
+            const reader = new FileReader();
+            reader.onload = function() {
+                const typedarray = new Uint8Array(this.result);
+                pdfjsLib.getDocument(typedarray).promise.then(function(pdf) {
+                    pdfDoc = pdf;
+                    pageDrawings = {};
+                    document.getElementById('totalPageNum').innerText = pdf.numPages;
+                    currentPage = 1;
+                    renderPdfPage(currentPage);
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Fare / Kalem / Dokunmatik Çizim Olayları
+        const getCoords = (e) => {
+            const rect = drawCanvas.getBoundingClientRect();
+            const cx = e.touches ? e.touches[0].clientX : e.clientX;
+            const cy = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (cx - rect.left) * (drawCanvas.width / rect.width),
+                y: (cy - rect.top) * (drawCanvas.height / rect.height)
+            };
         };
 
-        const startDraw = (e) => {
-            if (currentTool === 'scroll') return;
-            const pos = getPos(e);
+        const onStart = (e) => {
+            // İki parmakla dokunmatik kaydırma yapılıyorsa çizimi engelle, sayfa kaymasına izin ver
+            if (e.touches && e.touches.length > 1) return;
 
-            if (currentTool === 'laser') {
-                laser.style.display = 'block';
-                laser.style.left = pos.x + 'px';
-                laser.style.top = pos.y + 'px';
+            const pos = getCoords(e);
+
+            if (activeTool === 'spot') {
+                const spot = document.getElementById('spotOverlay');
+                spot.style.display = 'block';
+                spot.style.background = `radial-gradient(circle 95px at ${pos.x}px ${pos.y}px, transparent 0%, rgba(15,23,42,0.78) 100%)`;
                 isDrawing = true;
                 return;
             }
 
-            if (currentTool === 'text') {
-                const txt = prompt('Tahtaya eklenecek metni yazın:');
+            if (activeTool === 'text') {
+                const txt = prompt('Tahtaya yazılacak metni girin:');
                 if (txt) {
-                    snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                    historyStack.push(snapshot);
-                    const size = parseInt(document.getElementById('brushSize').value, 10);
-                    ctx.globalCompositeOperation = 'source-over';
-                    ctx.fillStyle = currentColor;
-                    ctx.font = `bold ${Math.max(18, size * 3)}px Segoe UI, sans-serif`;
-                    ctx.fillText(txt, pos.x, pos.y);
+                    saveUndoState();
+                    const thick = parseInt(document.getElementById('penThickness').value, 10);
+                    drawCtx.globalCompositeOperation = 'source-over';
+                    drawCtx.fillStyle = penColor;
+                    drawCtx.font = `bold ${Math.max(18, thick * 4)}px Segoe UI, sans-serif`;
+                    drawCtx.fillText(txt, pos.x, pos.y);
                 }
                 return;
             }
@@ -892,191 +891,229 @@
             isDrawing = true;
             startX = pos.x;
             startY = pos.y;
-            snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            historyStack.push(snapshot);
-            if (historyStack.length > 30) historyStack.shift();
+            saveUndoState();
+            snapImg = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
 
-            ctx.beginPath();
-            ctx.moveTo(startX, startY);
+            drawCtx.beginPath();
+            drawCtx.moveTo(startX, startY);
         };
 
-        const draw = (e) => {
-            const pos = getPos(e);
-            if (currentTool === 'laser') {
+        const onMove = (e) => {
+            if (e.touches && e.touches.length > 1) return;
+            const pos = getCoords(e);
+
+            if (activeTool === 'spot') {
                 if (isDrawing) {
-                    laser.style.display = 'block';
-                    laser.style.left = pos.x + 'px';
-                    laser.style.top = pos.y + 'px';
+                    const spot = document.getElementById('spotOverlay');
+                    spot.style.background = `radial-gradient(circle 95px at ${pos.x}px ${pos.y}px, transparent 0%, rgba(15,23,42,0.78) 100%)`;
                 }
                 return;
             }
-            if (!isDrawing || currentTool === 'scroll') return;
-            e.preventDefault();
-            const size = parseInt(document.getElementById('brushSize').value, 10);
 
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
+            if (!isDrawing) return;
+            if (e.cancelable) e.preventDefault();
 
-            if (currentTool === 'eraser') {
-                ctx.globalCompositeOperation = 'destination-out';
-                ctx.lineWidth = size * 3;
-                ctx.lineTo(pos.x, pos.y);
-                ctx.stroke();
-            } else if (currentTool === 'highlighter') {
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = currentColor + '44';
-                ctx.lineWidth = size * 3;
-                ctx.lineTo(pos.x, pos.y);
-                ctx.stroke();
-            } else if (currentTool === 'pen') {
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = currentColor;
-                ctx.lineWidth = size;
-                ctx.lineTo(pos.x, pos.y);
-                ctx.stroke();
-            } else if (currentTool === 'line') {
-                ctx.putImageData(snapshot, 0, 0);
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = currentColor;
-                ctx.lineWidth = size;
-                ctx.beginPath();
-                ctx.moveTo(startX, startY);
-                ctx.lineTo(pos.x, pos.y);
-                ctx.stroke();
-            } else if (currentTool === 'arrow') {
-                ctx.putImageData(snapshot, 0, 0);
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = currentColor;
-                ctx.fillStyle = currentColor;
-                ctx.lineWidth = size;
-                drawArrow(ctx, startX, startY, pos.x, pos.y, size * 3);
-            } else if (currentTool === 'rect') {
-                ctx.putImageData(snapshot, 0, 0);
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = currentColor;
-                ctx.lineWidth = size;
-                ctx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
-            } else if (currentTool === 'circle') {
-                ctx.putImageData(snapshot, 0, 0);
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = currentColor;
-                ctx.lineWidth = size;
-                const radius = Math.hypot(pos.x - startX, pos.y - startY);
-                ctx.beginPath();
-                ctx.arc(startX, startY, radius, 0, Math.PI * 2);
-                ctx.stroke();
+            const thick = parseInt(document.getElementById('penThickness').value, 10);
+            drawCtx.lineCap = 'round';
+            drawCtx.lineJoin = 'round';
+
+            if (activeTool === 'eraser') {
+                drawCtx.globalCompositeOperation = 'destination-out';
+                drawCtx.lineWidth = thick * 4;
+                drawCtx.lineTo(pos.x, pos.y);
+                drawCtx.stroke();
+            } else if (activeTool === 'highlighter') {
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.strokeStyle = penColor + '44';
+                drawCtx.lineWidth = thick * 4;
+                drawCtx.lineTo(pos.x, pos.y);
+                drawCtx.stroke();
+            } else if (activeTool === 'pen') {
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.strokeStyle = penColor;
+                drawCtx.lineWidth = thick;
+                drawCtx.lineTo(pos.x, pos.y);
+                drawCtx.stroke();
+            } else if (activeTool === 'line') {
+                drawCtx.putImageData(snapImg, 0, 0);
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.strokeStyle = penColor;
+                drawCtx.lineWidth = thick;
+                drawCtx.beginPath();
+                drawCtx.moveTo(startX, startY);
+                drawCtx.lineTo(pos.x, pos.y);
+                drawCtx.stroke();
+            } else if (activeTool === 'rect' || activeTool === 'crop') {
+                drawCtx.putImageData(snapImg, 0, 0);
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.strokeStyle = activeTool === 'crop' ? '#f59e0b' : penColor;
+                drawCtx.setLineDash(activeTool === 'crop' ? [6, 6] : []);
+                drawCtx.lineWidth = thick;
+                drawCtx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
+                drawCtx.setLineDash([]);
+            } else if (activeTool === 'circle') {
+                drawCtx.putImageData(snapImg, 0, 0);
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.strokeStyle = penColor;
+                drawCtx.lineWidth = thick;
+                const r = Math.hypot(pos.x - startX, pos.y - startY);
+                drawCtx.beginPath();
+                drawCtx.arc(startX, startY, r, 0, Math.PI * 2);
+                drawCtx.stroke();
             }
         };
 
-        const endDraw = () => {
+        const onEnd = () => {
             isDrawing = false;
-            laser.style.display = 'none';
-            ctx.closePath();
+            document.getElementById('spotOverlay').style.display = 'none';
+            drawCtx.closePath();
+            if (pdfDoc) {
+                pageDrawings[currentPage] = drawCanvas.toDataURL();
+            }
         };
 
-        canvas.addEventListener('mousedown', startDraw);
-        canvas.addEventListener('mousemove', draw);
-        canvas.addEventListener('mouseup', endDraw);
-        canvas.addEventListener('mouseleave', endDraw);
+        drawCanvas.addEventListener('mousedown', onStart);
+        drawCanvas.addEventListener('mousemove', onMove);
+        drawCanvas.addEventListener('mouseup', onEnd);
+        drawCanvas.addEventListener('mouseleave', onEnd);
 
-        canvas.addEventListener('touchstart', startDraw, { passive: false });
-        canvas.addEventListener('touchmove', draw, { passive: false });
-        canvas.addEventListener('touchend', endDraw);
+        drawCanvas.addEventListener('touchstart', onStart, { passive: false });
+        drawCanvas.addEventListener('touchmove', onMove, { passive: false });
+        drawCanvas.addEventListener('touchend', onEnd);
+    }
 
-        document.getElementById('localPdfUpload').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                document.getElementById('pdfViewerFrame').src = URL.createObjectURL(file);
-            }
+    function setStageDimensions(w, h) {
+        const stage = document.getElementById('pageStage');
+        stage.style.width = w + 'px';
+        stage.style.height = h + 'px';
+        pdfCanvas.width = w;
+        pdfCanvas.height = h;
+        drawCanvas.width = w;
+        drawCanvas.height = h;
+    }
+
+    function renderPdfPage(num) {
+        if (!pdfDoc) return;
+        pdfDoc.getPage(num).then(function(page) {
+            const viewport = page.getViewport({ scale: pdfScale });
+            setStageDimensions(viewport.width, viewport.height);
+
+            document.getElementById('currentPageNum').innerText = num;
+            document.getElementById('processedPageDisplay').innerText = num;
+            document.getElementById('zoomLevelText').innerText = Math.round(pdfScale * 80) + '%';
+            document.getElementById('boardScrollArea').scrollTop = 0;
+
+            const renderContext = { canvasContext: pdfCtx, viewport: viewport };
+            page.render(renderContext).promise.then(() => {
+                drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+                if (pageDrawings[num]) {
+                    const img = new Image();
+                    img.onload = () => drawCtx.drawImage(img, 0, 0, drawCanvas.width, drawCanvas.height);
+                    img.src = pageDrawings[num];
+                }
+            });
         });
     }
 
-    function drawArrow(context, fromx, fromy, tox, toy, headlen) {
-        const dx = tox - fromx;
-        const dy = toy - fromy;
-        const angle = Math.atan2(dy, dx);
-        context.beginPath();
-        context.moveTo(fromx, fromy);
-        context.lineTo(tox, toy);
-        context.stroke();
-        context.beginPath();
-        context.moveTo(tox, toy);
-        context.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
-        context.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
-        context.closePath();
-        context.fill();
-    }
-
-    function resizeCanvas() {
-        if (!canvas) return;
-        const parent = canvas.parentElement;
-        if (parent.clientWidth === 0) return;
-        const temp = ctx ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
-        canvas.width = parent.clientWidth;
-        canvas.height = parent.clientHeight;
-        if (temp) ctx.putImageData(temp, 0, 0);
-    }
-
-    function setTool(tool) {
-        currentTool = tool;
-        document.querySelectorAll('.studio-tools .s-btn').forEach(b => b.classList.remove('active'));
-        const btn = document.getElementById('tool-' + tool);
-        if (btn) btn.classList.add('active');
-
-        const iframe = document.getElementById('pdfViewerFrame');
-        if (tool === 'scroll') {
-            canvas.classList.add('pass-through');
-            iframe.classList.add('interact-mode');
-        } else {
-            canvas.classList.remove('pass-through');
-            iframe.classList.remove('interact-mode');
+    function changePdfPage(delta) {
+        if (!pdfDoc) return;
+        const next = currentPage + delta;
+        if (next >= 1 && next <= pdfDoc.numPages) {
+            pageDrawings[currentPage] = drawCanvas.toDataURL();
+            currentPage = next;
+            renderPdfPage(currentPage);
         }
     }
 
-    function setColor(color, el) {
-        currentColor = color;
-        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
-        if (el) el.classList.add('selected');
-        if (currentTool === 'eraser' || currentTool === 'scroll') setTool('pen');
+    function changePdfZoom(delta) {
+        if (!pdfDoc) return;
+        pdfScale = Math.min(2.5, Math.max(0.6, pdfScale + delta));
+        renderPdfPage(currentPage);
     }
 
-    function changeBoardBg(type) {
-        const stage = document.getElementById('boardStage');
-        stage.classList.remove('grid-bg', 'lined-bg');
-        if (type === 'grid') stage.classList.add('grid-bg');
-        if (type === 'lined') stage.classList.add('lined-bg');
+    function selectBoardTool(tool) {
+        activeTool = tool;
+        document.querySelectorAll('.board-ribbon .rib-btn').forEach(b => b.classList.remove('active'));
+        const el = document.getElementById('t-' + tool);
+        if (el) el.classList.add('active');
     }
 
-    function toggleFullScreenBoard() {
-        const el = document.getElementById('studioContainer');
-        if (!document.fullscreenElement) {
-            el.requestFullscreen().catch(() => {});
-        } else {
-            document.exitFullscreen().catch(() => {});
+    function setPenColor(color, dot) {
+        penColor = color;
+        document.querySelectorAll('.c-dot').forEach(d => d.classList.remove('active'));
+        if (dot) dot.classList.add('active');
+        if (activeTool === 'eraser') selectBoardTool('pen');
+    }
+
+    function toggleGridPaper() {
+        document.getElementById('pageStage').classList.toggle('grid-paper');
+    }
+
+    function saveUndoState() {
+        undoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+        if (undoStack.length > 25) undoStack.shift();
+        redoStack = [];
+    }
+
+    function undoDraw() {
+        if (undoStack.length > 0) {
+            redoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+            drawCtx.putImageData(undoStack.pop(), 0, 0);
         }
-        setTimeout(resizeCanvas, 200);
     }
 
-    function downloadBoardImage() {
+    function redoDraw() {
+        if (redoStack.length > 0) {
+            undoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+            drawCtx.putImageData(redoStack.pop(), 0, 0);
+        }
+    }
+
+    function clearDrawLayer() {
+        saveUndoState();
+        drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        if (pdfDoc) delete pageDrawings[currentPage];
+    }
+
+    function saveBoardPng() {
+        const merged = document.createElement('canvas');
+        merged.width = drawCanvas.width;
+        merged.height = drawCanvas.height;
+        const mCtx = merged.getContext('2d');
+        mCtx.fillStyle = '#ffffff';
+        mCtx.fillRect(0, 0, merged.width, merged.height);
+        mCtx.drawImage(pdfCanvas, 0, 0);
+        mCtx.drawImage(drawCanvas, 0, 0);
+
         const link = document.createElement('a');
-        link.download = `AE-Akilli-Tahta-${Date.now()}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.download = `AE-Tahta-Sayfa-${currentPage}.png`;
+        link.href = merged.toDataURL('image/png');
         link.click();
     }
 
-    function undoCanvas() {
-        if (historyStack.length > 0) ctx.putImageData(historyStack.pop(), 0, 0);
+    function toggleFullScreen() {
+        const el = document.getElementById('boardFullscreenTarget');
+        if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
     }
 
-    function clearCanvas() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        historyStack = [];
-    }
-
-    function loadPdfFromUrl() {
-        const url = document.getElementById('boardPdfUrl').value.trim();
-        if (!url) return alert('Lütfen geçerli bir PDF linki girin.');
-        document.getElementById('pdfViewerFrame').src = url;
+    // DERS KRONOMETRESİ
+    let timerSeconds = 0, timerInterval = null;
+    function toggleTimer() {
+        const btn = document.getElementById('timerToggleBtn');
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btn.innerText = '▶ Devam';
+        } else {
+            btn.innerText = '⏸ Duraklat';
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+                const s = String(timerSeconds % 60).padStart(2, '0');
+                document.getElementById('lessonTimerText').innerText = `${m}:${s}`;
+            }, 1000);
+        }
     }
 </script>
 
