@@ -5,133 +5,303 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="manifest" href="/manifest.json">
     <title>AE Ders Ödev Okul Takip Sistemi</title>
-    <!-- Kendi Dahili PDF Motorumuz -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         :root {
-            --navy: #0f172a;
+            --navy: #0c234d;
+            --navy-dark: #071938;
             --royal: #1e3a8a;
             --accent: #2563eb;
+            --accent-hover: #1d4ed8;
             --sky: #38bdf8;
-            --bg: #f8fafc;
-            --sidebar-bg: #ffffff;
-            --text: #1e293b;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text: #0f172a;
             --muted: #64748b;
             --border: #e2e8f0;
         }
         * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+        }
+        body.student-mode .teacher-only { display: none !important; }
 
-        /* ŞİFRE VE ROL GİRİŞ EKRANI */
+        /* LOGIN SCREEN */
         #loginScreen {
-            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94);
-            backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 4000;
+            position: fixed; inset: 0; background: rgba(7, 25, 56, 0.94);
+            backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 5000;
         }
         .login-box {
-            background: white; padding: 34px; border-radius: 20px; width: 390px; max-width: 92%;
+            background: #fff; padding: 34px; border-radius: 20px; width: 390px; max-width: 92%;
             text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.45);
         }
-        .login-box h3 { color: var(--royal); margin: 0 0 8px 0; font-size: 21px; }
+        .login-box h3 { color: var(--royal); margin: 0 0 8px 0; font-size: 22px; }
 
-        /* ANA İSKELET */
-        .app-shell { display: flex; min-height: 100vh; }
+        /* TOP PILL NAVBAR (Video Tasarımı) */
+        .top-nav-shell {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 900; gap: 14px;
+        }
+        @keyframes metallicFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .nav-pill {
+            display: flex; align-items: center; gap: 4px;
+            background: linear-gradient(120deg, #0b2559 0%, #1d4ed8 28%, #38bdf8 50%, #1e40af 72%, #091d4a 100%);
+            background-size: 240% 240%;
+            animation: metallicFlow 7s ease infinite;
+            padding: 6px 10px; border-radius: 999px;
+            border: 1px solid rgba(186, 230, 253, 0.45);
+            box-shadow: inset 0 1px 1px rgba(255,255,255,0.55), inset 0 -2px 4px rgba(3, 10, 28, 0.45), 0 8px 20px rgba(29, 78, 216, 0.28);
+            overflow-x: auto;
+            scrollbar-width: none;
+            scroll-behavior: smooth;
+        }
+        .nav-pill::-webkit-scrollbar { display: none; }
+        .nav-pill-btn {
+            background: transparent; border: none; color: #eff6ff;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 6px 12px; border-radius: 999px; cursor: pointer;
+            font-size: 11px; font-weight: 600; gap: 3px; white-space: nowrap;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .nav-pill-btn .ico { font-size: 15px; line-height: 1; transition: transform 0.2s ease; }
+        .nav-pill-btn:hover {
+            background: rgba(255,255,255,0.2); color: #fff;
+            transform: translateY(-1px);
+        }
+        .nav-pill-btn:hover .ico { transform: scale(1.12); }
+        .nav-pill-btn:active { transform: scale(0.96); }
+        .nav-pill-btn.active {
+            background: rgba(255,255,255,0.28); color: #fff; font-weight: 700;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.6), 0 2px 8px rgba(15, 23, 42, 0.2);
+        }
 
-        .sidebar {
-            width: 245px; background: var(--sidebar-bg); border-right: 1px solid var(--border);
-            display: flex; flex-direction: column; justify-content: space-between;
-            padding: 16px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 200;
+        .center-brand {
+            display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0;
         }
-        .brand-header {
-            display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px 8px;
-            border-bottom: 1px solid var(--border); margin-bottom: 12px;
-        }
-        .brand-logo-img {
+        .center-brand img {
             width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
-            border: 2px solid var(--accent); flex-shrink: 0; background: var(--navy);
+            border: 2px solid var(--accent); background: var(--navy);
         }
-        .brand-name { font-weight: 800; font-size: 12.5px; color: var(--royal); line-height: 1.25; }
+        .center-brand span { font-weight: 900; font-size: 14px; color: var(--navy); letter-spacing: -0.2px; }
 
-        .side-nav { display: flex; flex-direction: column; gap: 4px; }
-        .side-btn {
-            display: flex; align-items: center; gap: 11px; width: 100%;
-            padding: 10px 13px; border: none; border-radius: 10px; background: transparent;
-            color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer;
-            text-align: left; transition: 0.18s;
-        }
-        .side-btn span.ico { font-size: 16px; width: 22px; text-align: center; }
-        .side-btn:hover { background: #f1f5f9; color: var(--royal); }
-        .side-btn.active { background: #eff6ff; color: var(--accent); font-weight: 700; }
-
-        .sidebar-footer { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
-        .user-pill {
-            display: flex; align-items: center; gap: 10px; padding: 9px;
-            background: #f8fafc; border-radius: 12px; border: 1px solid var(--border);
-        }
-        .user-avatar {
-            width: 34px; height: 34px; border-radius: 50%; background: var(--accent);
-            color: white; display: flex; align-items: center; justify-content: center; font-weight: 800;
-        }
-
-        .main-content { flex: 1; padding: 18px 24px; max-width: calc(100% - 245px); }
-
-        /* METALİK MAVİ HVT TARZI KAYAN YAZI */
-        .metallic-marquee {
-            background: linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb, #38bdf8);
-            color: white; padding: 10px 18px; border-radius: 12px; margin-bottom: 16px;
-            font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
-            box-shadow: inset 0 1px 2px rgba(255,255,255,0.4), 0 6px 15px rgba(37, 99, 235, 0.22);
-            border: 1px solid rgba(255,255,255,0.25);
-        }
-        .metallic-marquee marquee { width: 100%; display: block; }
-
-        /* HERO & KARTLAR */
-        .hero-card {
-            background: linear-gradient(125deg, #09132e 0%, #1e3a8a 55%, #2563eb 100%);
-            color: white; padding: 26px 30px; border-radius: 18px; margin-bottom: 18px;
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
-        }
-        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-        .sum-box { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
-        .sum-box strong { font-size: 22px; color: var(--navy); display: block; }
-        .sum-box span { font-size: 12px; color: var(--muted); }
-
+        /* MAIN CONTAINER */
+        .page-wrap { max-width: 1320px; margin: 0 auto; padding: 18px 22px 48px; }
         .view-section { display: none; }
         .view-section.active { display: block; }
-        .card {
-            background: white; border-radius: 16px; padding: 22px;
-            border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-            margin-bottom: 18px;
-        }
-        .card h3 { margin: 0 0 14px 0; color: var(--royal); font-size: 16.5px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 
+        /* HERO BANNER */
+        .hero-banner {
+            background: linear-gradient(115deg, #0b1f4d 0%, #163b8c 55%, #2563eb 100%);
+            color: #fff; border-radius: 22px; padding: 32px 36px; position: relative; overflow: hidden;
+            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.16); margin-bottom: 18px;
+        }
+        .hero-banner::after {
+            content: ""; position: absolute; right: -40px; top: -40px; width: 320px; height: 320px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, transparent 70%);
+            border-radius: 50%; pointer-events: none;
+        }
+        .hero-date { font-size: 13px; color: #bfdbfe; font-weight: 600; margin-bottom: 6px; }
+        .hero-title { font-size: 36px; font-weight: 800; margin: 0 0 14px 0; }
+        .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .hero-btn {
+            background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+            color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: 0.15s;
+        }
+        .hero-btn:hover { background: rgba(255,255,255,0.28); }
+        .next-day-strip {
+            display: flex; justify-content: center; margin-top: 18px; padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* CARDS & GRIDS */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 18px;
+            padding: 20px 22px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); margin-bottom: 16px;
+        }
+        .card h3 { margin: 0 0 12px 0; font-size: 16px; color: var(--navy); }
+
+        .tab-row { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+        .tab-chip {
+            background: transparent; border: none; padding: 6px 12px; border-radius: 8px;
+            font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+        }
+        .tab-chip.active { background: #eff6ff; color: var(--accent); font-weight: 700; }
+
+        /* DISCOVERY CARD (Sınıf Modu) */
+        .discover-card {
+            background: #fff; border: 1px solid var(--border); border-radius: 20px;
+            padding: 26px 30px; display: flex; align-items: center; gap: 24px;
+            box-shadow: 0 8px 24px rgba(15,23,42,0.05); margin-top: 12px;
+        }
+        .discover-icon {
+            width: 84px; height: 84px; border-radius: 18px;
+            background: linear-gradient(135deg, #dbeafe, #eff6ff);
+            display: flex; align-items: center; justify-content: center; font-size: 38px; flex-shrink: 0;
+        }
+        .discover-meta { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+        .discover-title { font-size: 28px; font-weight: 800; color: var(--navy); margin: 0 0 6px 0; }
+        .discover-desc { font-size: 14.5px; color: #334155; margin: 0; line-height: 1.5; }
+
+        /* BUTTONS & INPUTS */
+        .btn {
+            background: var(--accent); color: #fff; border: none; padding: 10px 16px;
+            border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.16s;
+        }
+        .btn:hover { background: var(--accent-hover); }
+        .btn-outline {
+            background: #fff; color: var(--navy); border: 1px solid var(--border);
+            padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
+        }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-full { width: 100%; margin-top: 8px; }
         input, select, textarea {
-            width: 100%; padding: 11px 13px; margin: 6px 0; border: 1px solid var(--border);
-            border-radius: 9px; font-size: 13.5px; background: #f8fafc; font-family: inherit;
+            width: 100%; padding: 10px 12px; margin: 6px 0; border: 1px solid var(--border);
+            border-radius: 10px; font-size: 13.5px; background: #f8fafc; font-family: inherit;
         }
         input:focus, select:focus, textarea:focus {
-            outline: none; border-color: var(--accent); background: white;
+            outline: none; border-color: var(--accent); background: #fff;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
         }
-        .btn {
-            background: var(--accent); color: white; border: none; padding: 11px 18px;
-            border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: 0.2s;
-        }
-        .btn:hover { background: #1d4ed8; }
-        .btn-full { width: 100%; margin-top: 8px; }
-        .btn-amber { background: #d97706; }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-        th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
-        th { background: #eff6ff; color: var(--royal); font-weight: 700; }
-
-        .item-box { background: #f8fafc; border: 1px solid var(--border); padding: 14px; border-radius: 10px; margin-top: 10px; }
-        .book-chip {
-            display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
-            padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 700; margin-top: 5px;
+        /* SLIDE-OVER MENÜ ÇEKMECESİ (Sağdan Açılan) */
+        .drawer-backdrop {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: blur(2px); z-index: 2000; display: none;
         }
-        .badge { padding: 4px 10px; border-radius: 6px; color: white; font-size: 11px; font-weight: 800; display: inline-block; margin-top: 6px; }
+        .drawer-backdrop.open { display: block; }
+        .menu-drawer {
+            position: fixed; top: 0; right: -380px; width: 350px; max-width: 92vw; height: 100vh;
+            background: #fff; z-index: 2100; box-shadow: -10px 0 35px rgba(15,23,42,0.18);
+            transition: right 0.25s ease; display: flex; flex-direction: column; overflow-y: auto;
+            padding: 20px;
+        }
+        .menu-drawer.open { right: 0; }
+        .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .drawer-header h2 { margin: 0; font-size: 20px; color: var(--navy); }
+        .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 18px; }
+        .quick-tile {
+            background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+            padding: 10px 6px; text-align: center; cursor: pointer; font-size: 11px; font-weight: 700; color: var(--navy);
+        }
+        .quick-tile:hover { background: #eff6ff; border-color: #93c5fd; }
+        .quick-tile .qi { font-size: 18px; display: block; margin-bottom: 4px; }
+        .menu-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 12px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px; color: #1e293b;
+        }
+        .menu-item:hover { background: #eff6ff; color: var(--accent); }
+        .menu-item .ml { display: flex; align-items: center; gap: 10px; }
+
+        /* MODALS (Dosya Ekle & Sınav Saati) */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(3px); z-index: 3000; display: none;
+            justify-content: center; align-items: center; padding: 16px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: #fff; border-radius: 22px; width: 460px; max-width: 100%;
+            padding: 24px 26px; box-shadow: 0 25px 50px rgba(15,23,42,0.28);
+        }
+        .dropzone {
+            border: 2px dashed #93c5fd; background: #f0f7ff; border-radius: 16px;
+            padding: 34px 20px; text-align: center; margin: 14px 0;
+        }
+        .dur-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0; }
+        .dur-chip {
+            border: 1px solid var(--border); background: #f8fafc; border-radius: 10px;
+            padding: 8px 4px; font-weight: 700; cursor: pointer; font-size: 13px;
+        }
+        .dur-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* FULLSCREEN SINAV SAYACI */
+        #examFullscreen {
+            position: fixed; inset: 0; background: #f4f7fb; z-index: 4500;
+            display: none; flex-direction: column; justify-content: space-between; padding: 26px 36px;
+        }
+        #examFullscreen.open { display: flex; }
+        .exam-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; color: var(--muted); }
+        .exam-center { text-align: center; }
+        .exam-label { font-size: 22px; color: #334155; font-weight: 600; margin-bottom: 10px; }
+        .exam-digits { font-size: clamp(72px, 16vw, 170px); font-weight: 800; color: #0b224d; letter-spacing: 2px; line-height: 1; }
+        .exam-progress-track { width: 100%; max-width: 820px; height: 6px; background: #cbd5e1; border-radius: 999px; margin: 36px auto 18px; overflow: hidden; }
+        .exam-progress-fill { height: 100%; background: var(--accent); width: 100%; transition: width 0.5s linear; }
+        .exam-meta-row { display: flex; justify-content: space-between; max-width: 820px; margin: 0 auto; font-size: 13px; color: var(--muted); }
+        .exam-meta-row strong { display: block; font-size: 20px; color: var(--navy); margin-top: 2px; }
+
+        /* WEEKLY SCHEDULE TABLE */
+        .sched-grid { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .sched-grid th, .sched-grid td { border: 1px solid var(--border); padding: 12px; text-align: left; vertical-align: top; }
+        .sched-grid th { background: #f8fafc; font-size: 13px; color: #334155; }
+        .sched-grid th.today-col { background: #eff6ff; color: var(--accent); }
+        .sched-slot {
+            background: #e0edff; border-left: 4px solid var(--accent); border-radius: 8px;
+            padding: 8px 10px; font-size: 12.5px; font-weight: 700; color: var(--navy);
+        }
+
+        /* LIBRARY (Tahta Kitaplığı) */
+        .lib-layout { display: grid; grid-template-columns: 240px 1fr; gap: 18px; }
+        .lib-side-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 13.5px; font-weight: 600; color: #334155;
+        }
+        .lib-side-item.active { background: #eff6ff; color: var(--accent); font-weight: 700; }
+
+        /* STAT BOXES (Ödev Merkezi) */
+        .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+        .stat-box span { font-size: 12px; color: var(--muted); font-weight: 600; }
+        .stat-box strong { display: block; font-size: 26px; color: var(--navy); margin-top: 4px; }
+
+        /* AKILLI TAHTA */
+        .board-white-bar {
+            background: #fff; border: 1px solid var(--border); border-radius: 14px 14px 0 0;
+            padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .board-blue-bar {
+            background: linear-gradient(180deg, #2457c5 0%, #173f9e 100%);
+            padding: 8px 14px; display: flex; align-items: center; gap: 6px; overflow-x: auto;
+        }
+        .bt-btn {
+            background: transparent; color: #fff; border: none; border-radius: 10px;
+            padding: 6px 10px; cursor: pointer; display: flex; flex-direction: column;
+            align-items: center; font-size: 11px; font-weight: 600; min-width: 56px; flex-shrink: 0;
+        }
+        .bt-btn.active { background: #fff; color: #173f9e; font-weight: 800; }
+        .bt-btn span { font-size: 16px; }
+        .color-bar {
+            background: #f8fafc; border-bottom: 1px solid var(--border); padding: 7px 14px;
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+        }
+        .swatch { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .swatch.active { border-color: #0f172a; transform: scale(1.2); }
+        .board-stage-wrap { background: #cbd5e1; height: 600px; overflow: auto; display: flex; justify-content: center; padding: 16px; }
+        .board-page { position: relative; background: #fff; width: 820px; min-height: 1100px; box-shadow: 0 8px 24px rgba(0,0,0,0.16); flex-shrink: 0; }
+        .board-page.grid-mode { background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px); background-size: 24px 24px; }
+        #pdfCanvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+        #drawCanvas { position: absolute; top: 0; left: 0; z-index: 2; cursor: crosshair; }
+
+        .tools-drawer { display: none; background: #eff6ff; border-bottom: 1px solid #bfdbfe; padding: 10px 16px; }
+        .tools-drawer.open { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .tdk-btn {
+            background: #fff; border: 1px solid #93c5fd; color: var(--royal); text-decoration: none;
+            padding: 7px 12px; border-radius: 8px; font-weight: 700; font-size: 12.5px;
+        }
+
+        .item-box { background: #f8fafc; border: 1px solid var(--border); padding: 12px 14px; border-radius: 12px; margin-top: 8px; }
+        .badge { padding: 3px 9px; border-radius: 6px; color: #fff; font-size: 11px; font-weight: 800; }
         .status-yapti { background: #16a34a; }
         .status-yapmadi { background: #dc2626; }
         .status-eksik { background: #ca8a04; }
@@ -141,372 +311,399 @@
         .status-izinli { background: #4b5563; }
         .status-ertelendi { background: #2563eb; }
 
-        /* AKILLI TAHTA STÜDYOSU */
-        .board-shell {
-            background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
-            overflow: hidden; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
-            display: flex; flex-direction: column;
-        }
-        .board-header-bar {
-            background: #ffffff; padding: 10px 16px; border-bottom: 1px solid #e2e8f0;
-            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-        }
-        .board-doc-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .doc-title-text { font-weight: 800; font-size: 14px; color: #0f172a; }
-        .offline-pill {
-            background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700;
-            padding: 3px 9px; border-radius: 999px;
-        }
-        .board-right-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .processed-page-box {
-            font-size: 14px; color: #334155; font-weight: 600; background: #f8fafc;
-            padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0;
-        }
-        .processed-page-box strong { color: #2563eb; font-size: 17px; font-weight: 900; }
-        .attention-hw-badge {
-            display: inline-flex; align-items: center; gap: 8px;
-            background: linear-gradient(135deg, #f59e0b, #ea580c);
-            color: #ffffff; padding: 7px 14px; border-radius: 10px;
-            font-size: 12.5px; font-weight: 800; cursor: pointer;
-        }
-        .board-ribbon {
-            background: #f8fafc; padding: 8px 14px; border-bottom: 1px solid #e2e8f0;
-            display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-        }
-        .rib-btn {
-            background: #ffffff; border: 1px solid #e2e8f0; color: #334155;
-            padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
-            cursor: pointer; display: inline-flex; flex-direction: column; align-items: center;
-            gap: 2px; min-width: 54px; transition: 0.15s;
-        }
-        .rib-btn span.r-ico { font-size: 15px; }
-        .rib-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-        .rib-btn.active { background: #2563eb; color: #ffffff; border-color: #1d4ed8; }
-        .rib-sep { width: 1px; height: 34px; background: #cbd5e1; margin: 0 4px; }
-        .color-circle-wrap { display: flex; align-items: center; gap: 5px; background: white; padding: 6px 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
-        .c-dot { width: 18px; height: 18px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
-        .c-dot.active { border-color: #0f172a; transform: scale(1.2); }
-
-        .board-scroll-area {
-            position: relative; width: 100%; height: 640px; overflow-y: auto; overflow-x: auto;
-            background: #e2e8f0; display: flex; justify-content: center; padding: 18px;
-        }
-        .page-stage {
-            position: relative; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-            width: 820px; min-height: 1100px; flex-shrink: 0;
-        }
-        .page-stage.grid-paper {
-            background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-        #pdfRenderCanvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
-        #drawLayerCanvas { position: absolute; top: 0; left: 0; z-index: 2; cursor: crosshair; }
-        #spotOverlay {
-            position: absolute; inset: 0; background: rgba(15, 23, 42, 0.72);
-            z-index: 4; pointer-events: none; display: none;
-        }
-        .board-footer-bar {
-            background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 8px 16px;
-            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-            font-size: 12.5px; color: #334155;
-        }
-        .page-nav-group { display: flex; align-items: center; gap: 8px; }
-        .p-btn {
-            background: white; border: 1px solid #cbd5e1; border-radius: 6px;
-            padding: 4px 10px; cursor: pointer; font-weight: 700;
-        }
-        .p-btn:hover { background: #eff6ff; }
-
         @media(max-width: 900px) {
-            .app-shell { flex-direction: column; }
-            .sidebar { width: 100%; height: auto; position: static; }
-            .main-content { max-width: 100%; }
-            .grid-2, .grid-3, .summary-grid { grid-template-columns: 1fr; }
+            .grid-2, .grid-3, .grid-4, .lib-layout { grid-template-columns: 1fr; }
+            .center-brand span { display: none; }
+            .discover-card { flex-direction: column; align-items: flex-start; }
         }
     </style>
 </head>
 <body>
 
-    <!-- ŞİFRE & ROL GİRİŞ EKRANI -->
+    <!-- LOGIN -->
     <div id="loginScreen">
         <div class="login-box">
             <h3>🛡️ AE Ders Ödev Okul Takip</h3>
-            <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Bilgilerinizi girin, rolünüzü seçin ve oturumu kaydedin.</p>
+            <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Giriş yapın ve rolünüzü seçin.</p>
             <input type="text" id="usernameInput" placeholder="Adınız / Kullanıcı Adı">
             <input type="password" id="passwordInput" placeholder="Şifreniz">
             <select id="roleSelect">
                 <option value="student">👨‍🎓 Öğrenci Portalı</option>
                 <option value="teacher">👨‍🏫 Öğretmen / Yönetim Portalı</option>
             </select>
-            <button class="btn btn-full" onclick="handleLogin()">Giriş Yap ve Şifreyi Kaydet 🔑</button>
+            <button class="btn btn-full" onclick="handleLogin()">Giriş Yap 🔑</button>
         </div>
     </div>
 
-    <div class="app-shell">
-        <!-- SOL DİKEY MENÜ -->
-        <aside class="sidebar">
-            <div>
-                <div class="brand-header">
-                    <img src="logo.jpg" alt="AE Logo" class="brand-logo-img" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3233/3233491.png'">
-                    <div class="brand-name">AE DERS ÖDEV<br>OKUL TAKİP SİSTEMİ</div>
+    <!-- ÜST PİLL NAVİGASYON (Video Tasarımı) -->
+    <header class="top-nav-shell">
+        <nav class="nav-pill">
+            <button class="nav-pill-btn active" id="p-home" onclick="switchView('home')"><span class="ico">🏠</span>Ana sayfa</button>
+            <button class="nav-pill-btn" id="p-date" onclick="switchView('home')"><span class="ico">📅</span>23 Ara Çar</button>
+            <button class="nav-pill-btn" id="p-schedule" onclick="switchView('schedule')"><span class="ico">🗓️</span>Program</button>
+            <button class="nav-pill-btn teacher-only" onclick="openModal('uploadModal')"><span class="ico">➕</span>Dosya ekle</button>
+            <button class="nav-pill-btn" id="p-library" onclick="switchView('library')"><span class="ico">📚</span>Kitaplık</button>
+            <button class="nav-pill-btn" id="p-classmode" onclick="switchView('classmode')"><span class="ico">🏫</span>Sınıf Modu</button>
+            <button class="nav-pill-btn" onclick="openModal('examModal')"><span class="ico">⏱️</span>Sınav Modu</button>
+        </nav>
+
+        <div class="center-brand" onclick="switchView('home')">
+            <img src="logo.jpg" alt="AE Logo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3233/3233491.png'">
+            <span>AE Ders Takip</span>
+        </div>
+
+        <nav class="nav-pill">
+            <button class="nav-pill-btn" onclick="openDrawer()"><span class="ico">🔍</span>Ara</button>
+            <button class="nav-pill-btn" onclick="switchView('messages')"><span class="ico">💬</span>İletişim</button>
+            <button class="nav-pill-btn" onclick="alert('Yeni bildiriminiz yok.')"><span class="ico">🔔</span>Bildirimler</button>
+            <button class="nav-pill-btn" onclick="openDrawer()"><span class="ico">☰</span>Menü</button>
+        </nav>
+    </header>
+
+    <!-- ANA İÇERİK -->
+    <main class="page-wrap">
+
+        <!-- 1. ANA SAYFA / BUGÜN -->
+        <section id="view-home" class="view-section active">
+            <div class="hero-banner">
+                <div class="hero-date" id="heroDateText">23 Aralık Çarşamba</div>
+                <h1 class="hero-title" id="heroTitleText">Ders yok</h1>
+                <div class="hero-actions">
+                    <button class="hero-btn" onclick="switchView('schedule')">📅 Ders programı</button>
+                    <button class="hero-btn" onclick="switchView('board')">🖥️ Tahtayı aç</button>
+                    <button class="hero-btn" onclick="switchView('library')">📚 Kitaplığı aç</button>
                 </div>
-
-                <nav class="side-nav">
-                    <button class="side-btn active" id="nav-home" onclick="switchView('home')"><span class="ico">🏠</span>Bugün</button>
-                    <button class="side-btn" id="nav-agenda" onclick="switchView('agenda')"><span class="ico">📅</span>Ajandam</button>
-                    <button class="side-btn" id="nav-schedule" onclick="switchView('schedule')"><span class="ico">⏰</span>Ders Programı</button>
-                    <button class="side-btn" id="nav-board" onclick="switchView('board')"><span class="ico">🖥️</span>Akıllı Tahta & PDF</button>
-                    <button class="side-btn" id="nav-homework" onclick="switchView('homework')"><span class="ico">📚</span>Ödev Merkezi</button>
-                    <button class="side-btn" id="nav-classes" onclick="switchView('classes')"><span class="ico">🏫</span>Sınıflarım</button>
-                    <button class="side-btn" id="nav-tracking" onclick="switchView('tracking')"><span class="ico">📊</span>Öğrenci Takip Merkezi</button>
-                    <!-- SADECE ÖĞRETMEN GÖRECEK -->
-                    <button class="side-btn teacher-only" id="nav-admin" onclick="switchView('admin')" style="display:none;"><span class="ico">⚙️</span>Yönetim Paneli</button>
-                </nav>
-            </div>
-
-            <div class="sidebar-footer">
-                <div class="user-pill">
-                    <div class="user-avatar" id="avatarLetter">A</div>
-                    <div style="flex:1; overflow:hidden;">
-                        <div id="sideUserName" style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Kullanıcı</div>
-                        <div id="sideUserRole" style="font-size:11px; color:var(--muted);">Portal</div>
-                    </div>
-                    <button onclick="logout()" title="Çıkış Yap" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:16px;">🚪</button>
-                </div>
-            </div>
-        </aside>
-
-        <!-- SAĞ ANA İÇERİK -->
-        <main class="main-content">
-            <!-- METALİK MAVİ HVT TARZI KAYAN YAZI -->
-            <div class="metallic-marquee">
-                <marquee id="marqueeText" behavior="scroll" direction="left">⚡ AE Ders Ödev Okul Takip Sistemine Hoş Geldiniz! • Dahili PDF motoru, Ödev Merkezi ve Akıllı Tahta stüdyosu hazır! 🚀</marquee>
-            </div>
-
-            <!-- 1. BUGÜN (ANA PANEL) -->
-            <div id="view-home" class="view-section active">
-                <div class="hero-card">
-                    <div style="font-size:11px; letter-spacing:1px; opacity:0.8; font-weight:700;">AE DERS & SINIF YÖNETİMİ</div>
-                    <h1 id="welcomeText" style="margin:4px 0 6px 0; font-size:26px;">Bugün</h1>
-                    <p id="welcomeSub" style="margin:0; opacity:0.9; font-size:14px;">Hoş Geldiniz</p>
-                </div>
-
-                <div class="summary-grid">
-                    <div class="sum-box"><strong id="statHwCount">0</strong><span>Ödev Merkezindeki Görev</span></div>
-                    <div class="sum-box"><strong id="statActiveBook">Yok</strong><span>Aktif Kitap / Sayfa</span></div>
-                    <div class="sum-box"><strong id="statScheduleCount">0</strong><span>Ders Programı Saati</span></div>
-                    <div class="sum-box"><strong id="statClassCount">0</strong><span>Kayıtlı Sınıf</span></div>
-                </div>
-
-                <div class="grid-2">
-                    <div class="card">
-                        <h3>⏰ Bugünün Ders Programı</h3>
-                        <div id="homeScheduleSummary">Bugün programda ders yok.</div>
-                    </div>
-                    <div class="card">
-                        <h3>📚 Ödev Merkezi Son Kayıtlar</h3>
-                        <div id="homeHomeworkSummary">Henüz ödev kaydı yok.</div>
-                    </div>
+                <div class="next-day-strip">
+                    <button class="hero-btn" onclick="cycleHeroDay()">Sonraki gün ›</button>
                 </div>
             </div>
 
-            <!-- 2. AJANDAM -->
-            <div id="view-agenda" class="view-section">
+            <div class="grid-2">
                 <div class="card">
-                    <h3>📅 Ajandam & Sınav Takvimi</h3>
-                    <div class="grid-3 teacher-only" style="display:none;">
-                        <input type="date" id="agendaDate">
-                        <input type="text" id="agendaTitle" placeholder="Not / Sınav / Etkinlik Başlığı">
-                        <button class="btn" onclick="addAgenda()">Ajandaya Ekle +</button>
+                    <h3>Kurum mesajları</h3>
+                    <p id="institutionMsg" style="font-size:13.5px; color:var(--muted); margin:0;">Kurum mesajları burada görünecek.</p>
+                </div>
+
+                <div class="card">
+                    <div class="tab-row">
+                        <button class="tab-chip active" onclick="switchHomeTab('verilen', this)">📋 Verilen görevler</button>
+                        <button class="tab-chip" onclick="switchHomeTab('verdigim', this)">🚀 Verdiğim görevler</button>
+                        <button class="tab-chip" onclick="switchHomeTab('tamam', this)">✅ Tamamlananlar</button>
+                        <button class="btn teacher-only" style="margin-left:auto; padding:4px 10px;" onclick="switchView('homework')">+</button>
                     </div>
-                    <div id="agendaList" style="margin-top:14px;"></div>
+                    <div id="homeTasksBox" style="font-size:13.5px; color:var(--muted);">Bekleyen görevin yok.</div>
                 </div>
             </div>
+        </section>
 
-            <!-- 3. DERS PROGRAMI -->
-            <div id="view-schedule" class="view-section">
-                <div class="card">
-                    <h3>⏰ Ders Programı ve Ders Saati Girişi</h3>
-                    <div class="grid-3 teacher-only" style="display:none;">
-                        <select id="schedDay">
-                            <option value="Pazartesi">Pazartesi</option>
-                            <option value="Salı">Salı</option>
-                            <option value="Çarşamba">Çarşamba</option>
-                            <option value="Perşembe">Perşembe</option>
-                            <option value="Cuma">Cuma</option>
-                            <option value="Cumartesi">Cumartesi</option>
-                            <option value="Pazar">Pazar</option>
-                        </select>
-                        <input type="text" id="schedTime" placeholder="Ders Saati (Örn: 09:00 - 09:40)">
-                        <input type="text" id="schedLesson" placeholder="Ders & Sınıf (Örn: 7/A Fen Bilimleri)">
-                    </div>
-                    <button class="btn btn-full teacher-only" onclick="addSchedule()" style="display:none;">Ders Saatini Ekle ⏰</button>
+        <!-- 2. SINIF MODU (Türkiye'yi Keşfet) -->
+        <section id="view-classmode" class="view-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h2 style="margin:0; font-size:20px; color:var(--navy);">🏫 Sınıf Modu</h2>
+                <button class="btn-outline" onclick="switchView('home')">✕ Sınıf Modundan Çık</button>
+            </div>
+            <div class="hero-banner">
+                <div class="hero-date" id="cmDate">24 Aralık Perşembe</div>
+                <h1 class="hero-title" id="cmTitle">Ders yok</h1>
+                <div class="hero-actions">
+                    <button class="hero-btn" onclick="switchView('library')">📚 Kitaplığı aç</button>
+                    <button class="hero-btn" onclick="nextDiscoverCard()">Sonraki keşif ›</button>
+                </div>
+            </div>
+            <div class="discover-card">
+                <div class="discover-icon" id="discIcon">🏛️</div>
+                <div>
+                    <div class="discover-meta" id="discMeta">Türkiye'yi Keşfet • Yalova</div>
+                    <h2 class="discover-title" id="discTitle">İbrahim Müteferrika Kağıt Müzesi</h2>
+                    <p class="discover-desc" id="discDesc">Bir dal nasıl bir yaprak kâğıda dönüşür? Atölyede ağaç lifleri dövülüp suyla karıştırılır. Elekte kalan ince tabaka kuruyunca kâğıt olur.</p>
+                </div>
+            </div>
+        </section>
 
-                    <table>
+        <!-- 3. DERS PROGRAMIM -->
+        <section id="view-schedule" class="view-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <h2 style="margin:0; font-size:22px; color:var(--navy);">🗓️ Ders programım</h2>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-outline" onclick="switchView('agenda')">📅 Ajandam</button>
+                    <button class="btn teacher-only" onclick="addQuickSchedule()">+ Ders ekle</button>
+                </div>
+            </div>
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <strong style="font-size:15px;">21–27 Aralık 2026 (Tüm Hafta)</strong>
+                    <button class="btn-outline" style="padding:4px 10px; font-size:12px;">Bugün</button>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="sched-grid">
                         <thead>
-                            <tr><th>Gün</th><th>Ders Saati</th><th>Ders / Sınıf</th><th class="teacher-only" style="display:none;">İşlem</th></tr>
+                            <tr>
+                                <th>Saat</th>
+                                <th>21 Pazartesi</th>
+                                <th>22 Salı</th>
+                                <th class="today-col">23 Çarşamba</th>
+                                <th>24 Perşembe</th>
+                                <th>25 Cuma</th>
+                                <th>26 Cumartesi</th>
+                                <th>27 Pazar</th>
+                            </tr>
                         </thead>
-                        <tbody id="scheduleTableBody"></tbody>
+                        <tbody id="weeklySchedBody">
+                            <tr>
+                                <td><strong>1. ders</strong><br><small style="color:var(--muted);">09:00–09:40</small></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
+        </section>
 
-            <!-- 4. AKILLI TAHTA & DAHİLİ PDF STÜDYOSU -->
-            <div id="view-board" class="view-section">
-                <div class="board-shell" id="boardFullscreenTarget">
-                    <div class="board-header-bar">
-                        <div class="board-doc-info">
-                            <label class="btn teacher-only" style="padding:6px 12px; font-size:12px; cursor:pointer; margin:0; display:none;">
-                                📂 PDF Seç (Dahili Sistem)
-                                <input type="file" id="nativePdfInput" accept="application/pdf" style="display:none;">
-                            </label>
-                            <span class="doc-title-text" id="loadedPdfName">AE-Akilli-Tahta-Belgesi.pdf</span>
-                            <span class="offline-pill">✓ Çevrimdışı hazır</span>
-                        </div>
-
-                        <div class="board-right-status">
-                            <div class="processed-page-box">
-                                İşlenen sayfa: <strong id="processedPageDisplay">1</strong>
-                            </div>
-                            <div id="boardAttentionHw" class="attention-hw-badge" onclick="switchView('homework')" title="Ödev Merkezine Git">
-                                📖 ÖDEV: <span id="boardAttentionHwText">Henüz ödev verilmedi</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="board-ribbon">
-                        <button class="rib-btn" onclick="undoDraw()"><span class="r-ico">↩️</span>Geri Al</button>
-                        <button class="rib-btn" onclick="redoDraw()"><span class="r-ico">↪️</span>İleri Al</button>
-                        <div class="rib-sep"></div>
-
-                        <button class="rib-btn active" id="t-pen" onclick="selectBoardTool('pen')"><span class="r-ico">✏️</span>Kalem</button>
-                        <button class="rib-btn" id="t-highlighter" onclick="selectBoardTool('highlighter')"><span class="r-ico">🖍️</span>Fosforlu</button>
-                        <button class="rib-btn" id="t-eraser" onclick="selectBoardTool('eraser')"><span class="r-ico">🧽</span>Silgi</button>
-                        <div class="rib-sep"></div>
-
-                        <button class="rib-btn" id="t-line" onclick="selectBoardTool('line')"><span class="r-ico">📏</span>Çizgi</button>
-                        <button class="rib-btn" id="t-rect" onclick="selectBoardTool('rect')"><span class="r-ico">⬜</span>Kutu</button>
-                        <button class="rib-btn" id="t-circle" onclick="selectBoardTool('circle')"><span class="r-ico">⭕</span>Daire</button>
-                        <button class="rib-btn" id="t-crop" onclick="selectBoardTool('crop')"><span class="r-ico">✂️</span>Soru Kopar</button>
-                        <button class="rib-btn" onclick="toggleGridPaper()"><span class="r-ico">📄</span>Çözüm Kağıdı</button>
-                        <button class="rib-btn" id="t-text" onclick="selectBoardTool('text')"><span class="r-ico">T</span>Metin</button>
-                        <button class="rib-btn" id="t-spot" onclick="selectBoardTool('spot')"><span class="r-ico">🔦</span>Spot</button>
-                        <div class="rib-sep"></div>
-
-                        <div class="color-circle-wrap">
-                            <div class="c-dot active" style="background:#ef4444;" onclick="setPenColor('#ef4444', this)"></div>
-                            <div class="c-dot" style="background:#2563eb;" onclick="setPenColor('#2563eb', this)"></div>
-                            <div class="c-dot" style="background:#16a34a;" onclick="setPenColor('#16a34a', this)"></div>
-                            <div class="c-dot" style="background:#0f172a;" onclick="setPenColor('#0f172a', this)"></div>
-                            <div class="c-dot" style="background:#9333ea;" onclick="setPenColor('#9333ea', this)"></div>
-                        </div>
-
-                        <select id="penThickness" style="width:auto; margin:0; padding:6px 10px; font-size:12px;">
-                            <option value="2">İnce</option>
-                            <option value="4" selected>Orta</option>
-                            <option value="9">Kalın</option>
-                        </select>
-
-                        <button class="rib-btn" onclick="saveBoardPng()"><span class="r-ico">💾</span>Kaydet</button>
-                        <button class="rib-btn" onclick="clearDrawLayer()" style="color:#dc2626;"><span class="r-ico">🗑️</span>Temizle</button>
-                        <button class="rib-btn" onclick="toggleFullScreen()"><span class="r-ico">⛶</span>Tam Ekran</button>
-                    </div>
-
-                    <div class="board-scroll-area" id="boardScrollArea">
-                        <div class="page-stage" id="pageStage">
-                            <canvas id="pdfRenderCanvas"></canvas>
-                            <canvas id="drawLayerCanvas"></canvas>
-                            <div id="spotOverlay"></div>
-                        </div>
-                    </div>
-
-                    <div class="board-footer-bar">
-                        <div class="page-nav-group">
-                            <button class="p-btn" onclick="changePdfPage(-1)">◀</button>
-                            <span>Sayfa: <strong id="currentPageNum">1</strong> / <span id="totalPageNum">1</span></span>
-                            <button class="p-btn" onclick="changePdfPage(1)">▶</button>
-                            <span style="margin-left:10px;">Yakınlaştırma:</span>
-                            <button class="p-btn" onclick="changePdfZoom(-0.15)">−</button>
-                            <strong id="zoomLevelText">100%</strong>
-                            <button class="p-btn" onclick="changePdfZoom(0.15)">+</button>
-                        </div>
-
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <span>⏱️ Ders Süresi: <strong id="lessonTimerText">00:00</strong></span>
-                            <button class="p-btn" onclick="toggleTimer()" id="timerToggleBtn">▶ Başlat</button>
-                        </div>
-                    </div>
-                </div>
+        <!-- 4. TAHTA KİTAPLIĞI -->
+        <section id="view-library" class="view-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <h2 style="margin:0; font-size:22px; color:var(--navy);">📚 Tahta Kitaplığı</h2>
+                <button class="btn teacher-only" onclick="openModal('uploadModal')">☁️ Dosya yükle</button>
             </div>
-
-            <!-- 5. ÖDEV MERKEZİ -->
-            <div id="view-homework" class="view-section">
-                <div class="card teacher-only" style="display:none;">
-                    <h3>📚 Ödev Merkezi — Yeni Ödev & Kitap Sayfası Ver</h3>
-                    <div class="grid-2">
-                        <input type="text" id="subject" placeholder="Ders Adı (Örn: Fen Bilimleri)">
-                        <input type="text" id="title" placeholder="Konu / Etkinlik Başlığı">
-                    </div>
-                    <div class="grid-2">
-                        <input type="text" id="hwBook" placeholder="Kitap Adı">
-                        <input type="text" id="hwPage" placeholder="Ödev Sayfası (Örn: Sayfa 14-18)">
-                    </div>
-                    <textarea id="desc" rows="2" placeholder="Ödev yönergesi..."></textarea>
-                    <label style="font-size:12.5px; font-weight:bold;">Başlangıç Durumu:</label>
-                    <select id="initialStatus">
-                        <option value="yapti">Yaptı (Yeşil)</option>
-                        <option value="yapmadi">Yapmadı (Kırmızı)</option>
-                        <option value="eksik">Eksik (Sarı)</option>
-                        <option value="getirmedi">Getirmedi (Bordo)</option>
-                        <option value="gec">Geç Getirdi (Ateş Sarısı)</option>
-                        <option value="gelmedi">Gelmedi (Turuncu)</option>
-                        <option value="izinli">İzinli (Gri)</option>
-                        <option value="ertelendi">Ertelendi (Mavi)</option>
-                    </select>
-                    <button class="btn btn-full" onclick="publishHomework()">Ödevi Yayınla ve Tahtaya Sabitle 🚀</button>
+            <div class="lib-layout">
+                <div class="card" style="padding:14px;">
+                    <div class="lib-side-item active"><span>📁 Tüm dosyalar</span><span id="libCount">1</span></div>
+                    <div class="lib-side-item"><span>🕒 Son açılanlar</span><span>1</span></div>
+                    <div class="lib-side-item"><span>🔖 Ayraçlarım</span><span>0</span></div>
+                    <div style="font-size:11px; color:var(--muted); font-weight:700; margin:14px 10px 6px;">KLASÖRLER</div>
+                    <div class="lib-side-item"><span>📂 7. SINIF</span><span>1</span></div>
                 </div>
-
                 <div class="card">
-                    <h3>📋 Ödev Merkezi — Aktif Ödevler ve Kitap Sayfaları</h3>
-                    <div id="homeworkCenterList"></div>
+                    <input type="text" placeholder="Dosya veya konu ara..." style="margin-bottom:14px;">
+                    <h4 style="margin:0 0 10px; color:#334155;">Kaldığım yerden</h4>
+                    <div class="item-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <strong style="color:var(--navy);">📄 AE-Akilli-Tahta-Belgesi.pdf</strong><br>
+                            <small style="color:var(--muted);">7. sınıf • 1. sayfadan devam</small>
+                        </div>
+                        <button class="btn" onclick="switchView('board')">Tahtada aç ›</button>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <!-- 6. SINIFLARIM -->
-            <div id="view-classes" class="view-section">
-                <div class="card">
-                    <h3>🏫 Sınıflarım & Şubeler</h3>
-                    <div class="grid-3" id="classesGrid"></div>
-                </div>
+        <!-- 5. ÖDEV MERKEZİ -->
+        <section id="view-homework" class="view-section">
+            <h2 style="margin:0 0 12px; font-size:22px; color:var(--navy);">📝 Ödev Merkezi</h2>
+            <div class="tab-row">
+                <button class="tab-chip active" onclick="switchHwTab('hazirla', this)">Hazırla</button>
+                <button class="tab-chip" onclick="switchHwTab('gonderilen', this)">Gönderilen ödevler</button>
             </div>
-
-            <!-- 7. ÖĞRENCİ TAKİP MERKEZİ -->
-            <div id="view-tracking" class="view-section">
-                <div class="card">
-                    <h3>📊 Öğrenci Takip Merkezi — Durum & Performans Çizelgesi</h3>
-                    <div id="trackingList"></div>
-                </div>
+            <div class="grid-4" style="margin-bottom:16px;">
+                <div class="stat-box"><span>Gönderilen</span><strong id="hwStatSent">0</strong></div>
+                <div class="stat-box"><span>Teslim edilen</span><strong id="hwStatDone">0</strong></div>
+                <div class="stat-box"><span>Devam ediyor</span><strong id="hwStatActive">0</strong></div>
+                <div class="stat-box"><span>Süresi geçen</span><strong>0</strong></div>
             </div>
-
-            <!-- 8. YÖNETİM PANELİ -->
-            <div id="view-admin" class="view-section teacher-only" style="display:none;">
+            <div class="card teacher-only" id="hwCreateCard">
+                <h3>Yeni Ödev Oluştur</h3>
                 <div class="grid-2">
-                    <div class="card">
-                        <h3>🏫 Yeni Sınıf / Şube Oluştur</h3>
-                        <input type="text" id="classNameInput" placeholder="Sınıf Adı (Örn: 7/A)">
-                        <input type="text" id="classTeacherInput" placeholder="Sorumlu Öğretmen">
-                        <input type="text" id="classStudentsInput" placeholder="Öğrenciler (Virgülle ayırın)">
-                        <button class="btn btn-full" onclick="addClass()">Sınıfı Kaydet +</button>
-                    </div>
+                    <input type="text" id="hwSubject" placeholder="Ders (Örn: Türkçe)">
+                    <input type="text" id="hwTitle" placeholder="Başlık">
+                </div>
+                <div class="grid-2">
+                    <input type="text" id="hwBook" placeholder="Kitap Adı">
+                    <input type="text" id="hwPage" placeholder="Sayfa (Örn: 12-15)">
+                </div>
+                <textarea id="hwDesc" rows="2" placeholder="Açıklama..."></textarea>
+                <button class="btn btn-full" onclick="publishHomework()">Ödevi Gönder 🚀</button>
+            </div>
+            <div class="card">
+                <h3>Ödev Listesi</h3>
+                <div id="hwListBox"><p style="color:var(--muted); font-size:13px;">Henüz gönderilmiş ödev yok.</p></div>
+            </div>
+        </section>
 
-                    <div class="card">
-                        <h3>📢 Üst Kayan Duyuru Şeridini Güncelle</h3>
-                        <input type="text" id="marqueeInput" placeholder="Yeni kayan yazı metni...">
-                        <button class="btn btn-full" onclick="updateMarquee()">Duyuruyu Güncelle 📢</button>
+        <!-- 6. AKILLI TAHTA & PDF STÜDYOSU -->
+        <section id="view-board" class="view-section">
+            <div class="board-white-bar">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <button class="btn-outline" style="padding:4px 10px;" onclick="switchView('home')">←</button>
+                    <label class="btn teacher-only" style="padding:6px 12px; font-size:12px; margin:0; cursor:pointer;">
+                        📂 PDF Seç
+                        <input type="file" id="nativePdfInput" accept="application/pdf" style="display:none;">
+                    </label>
+                    <strong id="boardDocName" style="font-size:13px;">AE-Akilli-Tahta-Belgesi.pdf</strong>
+                    <span style="background:#dcfce7; color:#166534; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px;">✓ Çevrimdışı hazır</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <div style="background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; padding:6px 12px; border-radius:9px; font-size:12px; font-weight:800; cursor:pointer;" onclick="switchView('homework')">
+                        📌 Yüklenen Ödev: <span id="boardHwSlot">Yok</span>
                     </div>
+                    <div style="font-size:13.5px;">İşlenen sayfa: <strong id="boardPageDisplay" style="color:var(--accent); font-size:17px;">1</strong></div>
                 </div>
             </div>
-        </main>
+
+            <div class="board-blue-bar">
+                <button class="bt-btn" onclick="undoDraw()"><span>↩️</span>Geri Al</button>
+                <button class="bt-btn" onclick="redoDraw()"><span>↪️</span>İleri Al</button>
+                <button class="bt-btn" onclick="clearDrawLayer()"><span>🗑️</span>Sil</button>
+                <button class="bt-btn active" id="tb-pen" onclick="setBoardTool('pen')"><span>✏️</span>Kalem</button>
+                <button class="bt-btn" id="tb-highlighter" onclick="setBoardTool('highlighter')"><span>🖍️</span>Fosforlu</button>
+                <button class="bt-btn" id="tb-eraser" onclick="setBoardTool('eraser')"><span>🧼</span>Silgi</button>
+                <button class="bt-btn" id="tb-scroll" onclick="setBoardTool('scroll')"><span>✋</span>Kaydır</button>
+                <button class="bt-btn" onclick="toggleGridMode()"><span>📄</span>Çözüm kâğıdı</button>
+                <button class="bt-btn" onclick="document.getElementById('toolsDrawer').classList.toggle('open')"><span>🧰</span>Araçlar</button>
+                <button class="bt-btn" onclick="toggleBoardFs()"><span>⛶</span>Tam Ekran</button>
+            </div>
+
+            <div class="tools-drawer" id="toolsDrawer">
+                <strong style="font-size:12.5px; color:var(--royal);">TDK Araçları:</strong>
+                <a class="tdk-btn" href="https://sozluk.gov.tr/" target="_blank">📘 Güncel Türkçe Sözlük ↗</a>
+                <a class="tdk-btn" href="https://ozel.sozluk.gov.tr/" target="_blank">💬 Atasözleri ve Deyimler ↗</a>
+            </div>
+
+            <div class="color-bar">
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <div class="swatch active" style="background:#ef4444;" onclick="pickColor('#ef4444', this)"></div>
+                    <div class="swatch" style="background:#f97316;" onclick="pickColor('#f97316', this)"></div>
+                    <div class="swatch" style="background:#eab308;" onclick="pickColor('#eab308', this)"></div>
+                    <div class="swatch" style="background:#84cc16;" onclick="pickColor('#84cc16', this)"></div>
+                    <div class="swatch" style="background:#16a34a;" onclick="pickColor('#16a34a', this)"></div>
+                    <div class="swatch" style="background:#06b6d4;" onclick="pickColor('#06b6d4', this)"></div>
+                    <div class="swatch" style="background:#2563eb;" onclick="pickColor('#2563eb', this)"></div>
+                    <div class="swatch" style="background:#8b5cf6;" onclick="pickColor('#8b5cf6', this)"></div>
+                    <div class="swatch" style="background:#ec4899;" onclick="pickColor('#ec4899', this)"></div>
+                    <div class="swatch" style="background:#0f172a;" onclick="pickColor('#0f172a', this)"></div>
+                </div>
+                <select id="strokeW" style="width:auto; margin:0; padding:4px 8px; font-size:12px;">
+                    <option value="2">İnce</option>
+                    <option value="5" selected>Orta</option>
+                    <option value="12">Kalın</option>
+                </select>
+            </div>
+
+            <div class="board-stage-wrap">
+                <div class="board-page" id="boardPage">
+                    <canvas id="pdfCanvas"></canvas>
+                    <canvas id="drawCanvas"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. AJANDAM & İLETİŞİM & YÖNETİM -->
+        <section id="view-agenda" class="view-section">
+            <div class="card">
+                <h3>📅 Ajandam</h3>
+                <div class="grid-3 teacher-only">
+                    <input type="date" id="agDate">
+                    <input type="text" id="agTitle" placeholder="Not / Etkinlik">
+                    <button class="btn" onclick="addAgenda()">Ekle +</button>
+                </div>
+                <div id="agList" style="margin-top:10px; color:var(--muted); font-size:13.5px;">Ajanda bugün boş.</div>
+            </div>
+        </section>
+
+        <section id="view-messages" class="view-section">
+            <div class="card">
+                <h3>💬 İletişim & Kurum Mesajları</h3>
+                <div class="teacher-only">
+                    <input type="text" id="instMsgInput" placeholder="Ana sayfada görünecek kurum mesajı...">
+                    <button class="btn" onclick="saveInstMsg()">Yayınla</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- SAĞDAN AÇILAN MENÜ ÇEKMECESİ -->
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+    <aside class="menu-drawer" id="menuDrawer">
+        <div class="drawer-header">
+            <h2>Menü</h2>
+            <button class="btn-outline" style="padding:4px 10px;" onclick="closeDrawer()">✕</button>
+        </div>
+        <input type="text" placeholder="Ders veya bölüm ara...">
+
+        <div class="quick-grid">
+            <div class="quick-tile" onclick="switchView('schedule'); closeDrawer();"><span class="qi">🗓️</span>Program</div>
+            <div class="quick-tile" onclick="switchView('agenda'); closeDrawer();"><span class="qi">📅</span>Ajandam</div>
+            <div class="quick-tile" onclick="switchView('library'); closeDrawer();"><span class="qi">📚</span>Kitaplık</div>
+            <div class="quick-tile teacher-only" onclick="openModal('uploadModal'); closeDrawer();"><span class="qi">➕</span>Dosya ekle</div>
+        </div>
+
+        <div class="menu-item" onclick="switchView('home'); closeDrawer();"><span class="ml">🏠 Bugün</span><span>›</span></div>
+        <div class="menu-item" onclick="switchView('homework'); closeDrawer();"><span class="ml">📝 Ödevler</span><span>›</span></div>
+        <div class="menu-item" onclick="switchView('board'); closeDrawer();"><span class="ml">🖥️ Tahta</span><span>›</span></div>
+        <div class="menu-item" onclick="switchView('messages'); closeDrawer();"><span class="ml">💬 İletişim</span><span>›</span></div>
+        <div class="menu-item teacher-only" onclick="switchView('messages'); closeDrawer();"><span class="ml">🏢 Kurum Yönetimi</span><span>›</span></div>
+
+        <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+            <div>
+                <strong id="drawerUserName" style="display:block; font-size:14px;">Kullanıcı</strong>
+                <small id="drawerUserRole" style="color:var(--muted);">Portal</small>
+            </div>
+            <button class="btn-outline" onclick="logout()" style="color:#dc2626;">Çıkış</button>
+        </div>
+    </aside>
+
+    <!-- DOSYA EKLE MODAL -->
+    <div class="modal-overlay" id="uploadModal">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0; font-size:18px;">Dosya ekle</h3>
+                <button class="btn-outline" style="padding:3px 9px;" onclick="closeModal('uploadModal')">✕</button>
+            </div>
+            <div class="dropzone">
+                <div style="font-size:32px; margin-bottom:6px;">📄</div>
+                <strong>Dosyaları buraya sürükle</strong>
+                <p style="font-size:12px; color:var(--muted); margin:4px 0 12px;">PDF, Word, PowerPoint, görsel veya video</p>
+                <button class="btn" onclick="document.getElementById('nativePdfInput').click(); closeModal('uploadModal'); switchView('board');">Cihazdan dosya seç</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SINAV SAATİ MODAL -->
+    <div class="modal-overlay" id="examModal">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:18px;">Sınav saati</h3>
+                <button class="btn-outline" style="padding:3px 9px;" onclick="closeModal('examModal')">✕</button>
+            </div>
+            <label style="font-size:12px; font-weight:700; color:var(--muted);">Süre (Dakika)</label>
+            <input type="number" id="examMinutesInput" value="40" min="1" max="240">
+            <div class="dur-chips">
+                <button class="dur-chip" onclick="setExamDur(20, this)">20</button>
+                <button class="dur-chip" onclick="setExamDur(30, this)">30</button>
+                <button class="dur-chip active" onclick="setExamDur(40, this)">40</button>
+                <button class="dur-chip" onclick="setExamDur(60, this)">60</button>
+                <button class="dur-chip" onclick="setExamDur(80, this)">80</button>
+                <button class="dur-chip" onclick="setExamDur(90, this)">90</button>
+            </div>
+            <button class="btn btn-full" onclick="startExamTimer()">▶ Başlat</button>
+        </div>
+    </div>
+
+    <!-- TAM EKRAN SINAV SAYACI -->
+    <div id="examFullscreen">
+        <div class="exam-top">
+            <span style="font-weight:900; color:var(--navy); font-size:16px;">AE Sınav Saati</span>
+            <span>Saat <strong id="examLiveClock">--:--:--</strong></span>
+        </div>
+        <div class="exam-center">
+            <div class="exam-label">Kalan süre</div>
+            <div class="exam-digits" id="examCountdownText">40:00</div>
+            <div class="exam-progress-track"><div class="exam-progress-fill" id="examProgressBar"></div></div>
+            <div class="exam-meta-row">
+                <div>Başlangıç<strong id="exStartTime">--:--:--</strong></div>
+                <div>Süre<strong id="exDurText">40 dk</strong></div>
+                <div>Bitiş<strong id="exEndTime">--:--:--</strong></div>
+            </div>
+        </div>
+        <div style="display:flex; justify-content:center; gap:12px;">
+            <button class="btn-outline" onclick="closeExamTimer(); openModal('examModal');">✏️ Düzenle</button>
+            <button class="btn-outline" onclick="closeExamTimer()">■ Bitir</button>
+        </div>
     </div>
 
 <script>
@@ -514,549 +711,308 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    let currentRole = 'student';
+    const discoveries = [
+        { icon: '🏛️', meta: "Türkiye'mi Geziyorum • Yalova", title: "İbrahim Müteferrika Kağıt Müzesi", desc: "Bir dal nasıl bir yaprak kâğıda dönüşür? Atölyede ağaç lifleri dövülüp suyla karıştırılır. Elekte kalan ince tabaka kuruyunca kâğıt olur." },
+        { icon: '⛰️', meta: "Türkiye'mi Geziyorum • Adıyaman", title: "Nemrut Dağı", desc: "Nemrut'taki dev heykellerin tahtlarının arkasında, Kral Antiochos'un 237 satırlık vasiyeti yazılı." },
+        { icon: '🎈', meta: "Türkiye'mi Geziyorum • Nevşehir", title: "Kapadokya & Peribacaları", desc: "Milyonlarca yıl önce yanardağların püskürttüğü lavların rüzgâr ve yağmurla aşınması sonucu oluşan bu eşsiz şekiller, dünyanın en büyüleyici doğa harikalarından biridir." },
+        { icon: '♨️', meta: "Türkiye'mi Geziyorum • Denizli", title: "Pamukkale Travertenleri", desc: "Yerden çıkan sıcak ve mineralli suların soğuyarak oluşturduğu bembeyaz kalsiyum terasları, adeta pamuktan yapılmış bir kaleyi andırır." },
+        { icon: '🏺', meta: "Türkiye'mi Geziyorum • Şanlıurfa", title: "Göbeklitepe", desc: "Yaklaşık 12 bin yıllık geçmişiyle bilinen en eski tapınak merkezlerinden biridir; dev T biçimli dikilitaşların üzerindeki hayvan kabartmaları tarihçileri hâlâ şaşırtıyor." },
+        { icon: '🏛️', meta: "Türkiye'mi Geziyorum • İzmir", title: "Efes Antik Kenti", desc: "Mermer caddeleri, görkemli Celsus Kütüphanesi ve 25 bin kişilik antik tiyatrosuyla binlerce yıl öncesinin şehir yaşamını gözler önüne serer." },
+        { icon: '🏰', meta: "Türkiye'mi Geziyorum • Trabzon", title: "Sümela Manastırı", desc: "Karadağ'ın sarp kayalıklarına oyularak inşa edilen bu tarihi manastır, sislerin arasında gökyüzüne asılmış gibi görünür." },
+        { icon: '🌊', meta: "Türkiye'mi Geziyorum • Antalya", title: "Düden & Manavgat Şelaleleri", desc: "Toroslar'dan gelen serin suların metrelerce yükseklikten gürül gürül döküldüğü bu şelaleler, doğayla iç içe serin bir mola noktasıdır." },
+        { icon: '❄️', meta: "Türkiye'mi Geziyorum • Kars", title: "Ani Harabeleri", desc: "İpek Yolu üzerindeki bu kadim şehir, yüzlerce yıl önce kalabalık pazarları ve görkemli taş yapılarıyla Doğu'nun en önemli ticaret merkezlerinden biriydi." },
+        { icon: '🐴', meta: "Türkiye'mi Geziyorum • Çanakkale", title: "Troya Antik Kenti", desc: "Ünlü Troya Atı efsanesinin doğduğu bu antik kent, üst üste kurulmuş tam 9 farklı yerleşim katmanıyla arkeolojinin en değerli hazinelerindendir." },
+        { icon: '🕌', meta: "Türkiye'mi Geziyorum • İstanbul", title: "Topkapı Sarayı & Ayasofya", desc: "İki kıtayı birleştiren İstanbul'un kalbinde yer alan bu eserler, yüzyıllar boyunca bilim, sanat ve mimarinin en görkemli örneklerine ev sahipliği yapmıştır." },
+        { icon: '🏔️', meta: "Türkiye'mi Geziyorum • Ağrı", title: "Ağrı Dağı", desc: "5.137 metre yüksekliğiyle Türkiye'nin en yüksek zirvesi olan Ağrı Dağı, doruğundan hiç eksik olmayan karlarıyla Anadolu'nun çatısı olarak anılır." }
+    ];
+    let discIdx = 0;
+
+    function nextDiscoverCard() {
+        discIdx = (discIdx + 1) % discoveries.length;
+        const d = discoveries[discIdx];
+        document.getElementById('discIcon').innerText = d.icon;
+        document.getElementById('discMeta').innerText = d.meta;
+        document.getElementById('discTitle').innerText = d.title;
+        document.getElementById('discDesc').innerText = d.desc;
+    }
+
+    const heroDays = [
+        "23 Aralık Çarşamba",
+        "24 Aralık Perşembe",
+        "25 Aralık Cuma",
+        "26 Aralık Cumartesi",
+        "27 Aralık Pazar",
+        "28 Aralık Pazartesi",
+        "29 Aralık Salı",
+        "30 Aralık Çarşamba",
+        "31 Aralık Perşembe",
+        "1 Ocak Cuma",
+        "2 Ocak Cumartesi",
+        "3 Ocak Pazar"
+    ];
+    let hDayIdx = 0;
+    function cycleHeroDay() {
+        hDayIdx = (hDayIdx + 1) % heroDays.length;
+        const nextLabel = heroDays[hDayIdx];
+        document.getElementById('heroDateText').innerText = nextLabel;
+        const cmDateEl = document.getElementById('cmDate');
+        if (cmDateEl) cmDateEl.innerText = nextLabel;
+    }
 
     window.onload = function() {
-        const savedUser = localStorage.getItem('ae_username');
-        const savedRole = localStorage.getItem('ae_role');
-        const savedMarquee = localStorage.getItem('ae_marquee');
-        if (savedMarquee) document.getElementById('marqueeText').innerText = savedMarquee;
-
-        if (savedUser && savedRole) {
-            currentRole = savedRole;
+        const u = localStorage.getItem('ae_username');
+        const r = localStorage.getItem('ae_role');
+        if (u && r) {
             document.getElementById('loginScreen').style.display = 'none';
-            applyRoleUI(savedUser, savedRole);
+            applyRole(u, r);
         }
-        initBoardEngine();
-        loadAllData();
+        const im = localStorage.getItem('ae_inst_msg');
+        if (im) document.getElementById('institutionMsg').innerText = im;
+        initBoard();
+        loadHomeworks();
+        setInterval(() => {
+            document.getElementById('examLiveClock').innerText = new Date().toLocaleTimeString('tr-TR');
+        }, 1000);
     };
 
     function handleLogin() {
-        const user = document.getElementById('usernameInput').value.trim();
-        const pass = document.getElementById('passwordInput').value.trim();
-        const role = document.getElementById('roleSelect').value;
-        if (!user || !pass) return alert('Lütfen adınızı ve şifrenizi girin.');
-
-        localStorage.setItem('ae_username', user);
-        localStorage.setItem('ae_password', pass);
-        localStorage.setItem('ae_role', role);
-        currentRole = role;
+        const u = document.getElementById('usernameInput').value.trim();
+        const p = document.getElementById('passwordInput').value.trim();
+        const r = document.getElementById('roleSelect').value;
+        if (!u || !p) return alert('Bilgilerinizi girin.');
+        localStorage.setItem('ae_username', u);
+        localStorage.setItem('ae_role', r);
         document.getElementById('loginScreen').style.display = 'none';
-        applyRoleUI(user, role);
-        loadAllData();
+        applyRole(u, r);
     }
 
-    function applyRoleUI(user, role) {
-        document.getElementById('sideUserName').innerText = user;
-        document.getElementById('sideUserRole').innerText = role === 'teacher' ? 'Öğretmen / Yönetim' : 'Öğrenci Portalı';
-        document.getElementById('avatarLetter').innerText = user.charAt(0).toUpperCase();
-        document.getElementById('welcomeSub').innerText = `${user} • ${role === 'teacher' ? 'Yönetim ve Akıllı Tahta Paneli' : 'Öğrenci Takip Ekranı'}`;
-
-        // Öğrenci ise öğretmen/yönetim alanlarını kesinlikle gizle, öğretmen ise göster
-        const isTeacher = (role === 'teacher');
-        document.querySelectorAll('.teacher-only').forEach(el => {
-            el.style.display = isTeacher ? 'block' : 'none';
-        });
+    function applyRole(u, r) {
+        document.getElementById('drawerUserName').innerText = u;
+        document.getElementById('drawerUserRole').innerText = r === 'teacher' ? 'Öğretmen / Yönetim' : 'Öğrenci Portalı';
+        if (r === 'student') document.body.classList.add('student-mode');
+        else document.body.classList.remove('student-mode');
     }
 
-    function logout() {
-        localStorage.removeItem('ae_username');
-        localStorage.removeItem('ae_password');
-        localStorage.removeItem('ae_role');
-        location.reload();
+    function logout() { localStorage.clear(); location.reload(); }
+
+    function switchView(id) {
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('view-' + id).classList.add('active');
+        document.querySelectorAll('.nav-pill-btn').forEach(b => b.classList.remove('active'));
+        const pb = document.getElementById('p-' + id);
+        if (pb) pb.classList.add('active');
     }
 
-    function switchView(viewName) {
-        document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
-        document.querySelectorAll('.side-btn').forEach(btn => btn.classList.remove('active'));
-        document.getElementById('view-' + viewName).classList.add('active');
-        const navBtn = document.getElementById('nav-' + viewName);
-        if (navBtn) navBtn.classList.add('active');
+    function openDrawer() {
+        document.getElementById('drawerBackdrop').classList.add('open');
+        document.getElementById('menuDrawer').classList.add('open');
+    }
+    function closeDrawer() {
+        document.getElementById('drawerBackdrop').classList.remove('open');
+        document.getElementById('menuDrawer').classList.remove('open');
     }
 
-    function updateMarquee() {
-        const txt = document.getElementById('marqueeInput').value.trim();
-        if (!txt) return;
-        localStorage.setItem('ae_marquee', txt);
-        document.getElementById('marqueeText').innerText = txt;
-        document.getElementById('marqueeInput').value = '';
-        alert('Üst kayan duyuru güncellendi!');
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function saveInstMsg() {
+        const v = document.getElementById('instMsgInput').value.trim();
+        if (!v) return;
+        localStorage.setItem('ae_inst_msg', v);
+        document.getElementById('institutionMsg').innerText = v;
+        alert('Kurum mesajı yayınlandı.');
     }
 
-    async function publishHomework() {
-        const subject = document.getElementById('subject').value.trim();
-        const title = document.getElementById('title').value.trim();
-        const book = document.getElementById('hwBook').value.trim();
-        const page = document.getElementById('hwPage').value.trim();
-        const desc = document.getElementById('desc').value.trim();
-        const status = document.getElementById('initialStatus').value;
-        if (!subject || !title) return alert('Ders adı ve konu başlığını girin.');
-
-        await fetch('/api/publish-homework', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subject, title, book, page, desc, status })
-        });
-        alert('Ödev yayınlandı!');
-        document.getElementById('subject').value = '';
-        document.getElementById('title').value = '';
-        document.getElementById('hwBook').value = '';
-        document.getElementById('hwPage').value = '';
-        document.getElementById('desc').value = '';
-        loadAllData();
+    function switchHomeTab(_, btn) {
+        btn.parentElement.querySelectorAll('.tab-chip').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
     }
-
-    async function updateStatus(id, status) {
-        await fetch('/api/update-status', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id, status })
-        });
-        loadAllData();
+    function switchHwTab(_, btn) {
+        btn.parentElement.querySelectorAll('.tab-chip').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
     }
 
     function addAgenda() {
-        const date = document.getElementById('agendaDate').value;
-        const title = document.getElementById('agendaTitle').value.trim();
-        if (!date || !title) return alert('Tarih ve başlık girin.');
-        const list = JSON.parse(localStorage.getItem('ae_agenda') || '[]');
-        list.unshift({ id: Date.now(), date, title });
-        localStorage.setItem('ae_agenda', JSON.stringify(list));
-        document.getElementById('agendaTitle').value = '';
-        renderLocalModules();
+        const d = document.getElementById('agDate').value;
+        const t = document.getElementById('agTitle').value.trim();
+        if (!d || !t) return;
+        const el = document.getElementById('agList');
+        if (el.innerText.includes('boş')) el.innerHTML = '';
+        el.innerHTML += `<div class="item-box"><strong>${d}</strong> — ${t}</div>`;
     }
 
-    function addSchedule() {
-        const day = document.getElementById('schedDay').value;
-        const time = document.getElementById('schedTime').value.trim();
-        const lesson = document.getElementById('schedLesson').value.trim();
-        if (!time || !lesson) return alert('Ders saati ve ders adını girin.');
-        const list = JSON.parse(localStorage.getItem('ae_schedule') || '[]');
-        list.push({ id: Date.now(), day, time, lesson });
-        localStorage.setItem('ae_schedule', JSON.stringify(list));
-        document.getElementById('schedTime').value = '';
-        document.getElementById('schedLesson').value = '';
-        renderLocalModules();
+    function addQuickSchedule() {
+        const dayIdx = parseInt(prompt('Gün seçin (1: Pazartesi, 2: Salı, 3: Çarşamba, 4: Perşembe, 5: Cuma, 6: Cumartesi, 7: Pazar):', '3'), 10);
+        if (!dayIdx || dayIdx < 1 || dayIdx > 7) return;
+        const txt = prompt('Ders ve sınıf (Örn: Matematik veya Türkçe):');
+        if (!txt) return;
+        const cells = ['', '', '', '', '', '', ''];
+        cells[dayIdx - 1] = `<div class="sched-slot">${txt}</div>`;
+        document.getElementById('weeklySchedBody').innerHTML += `<tr><td><strong>Yeni ders</strong></td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
     }
 
-    function deleteSchedule(id) {
-        const list = JSON.parse(localStorage.getItem('ae_schedule') || '[]').filter(x => x.id !== id);
-        localStorage.setItem('ae_schedule', JSON.stringify(list));
-        renderLocalModules();
+    // EXAM TIMER
+    let examInterval = null;
+    function setExamDur(min, btn) {
+        document.getElementById('examMinutesInput').value = min;
+        document.querySelectorAll('.dur-chip').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+    }
+    function startExamTimer() {
+        const min = parseInt(document.getElementById('examMinutesInput').value, 10) || 40;
+        const totalSec = min * 60;
+        let rem = totalSec;
+        const now = new Date();
+        const end = new Date(now.getTime() + totalSec * 1000);
+        document.getElementById('exStartTime').innerText = now.toLocaleTimeString('tr-TR');
+        document.getElementById('exEndTime').innerText = end.toLocaleTimeString('tr-TR');
+        document.getElementById('exDurText').innerText = `${min} dk`;
+        closeModal('examModal');
+        document.getElementById('examFullscreen').classList.add('open');
+
+        if (examInterval) clearInterval(examInterval);
+        const tick = () => {
+            const m = String(Math.floor(rem / 60)).padStart(2, '0');
+            const s = String(rem % 60).padStart(2, '0');
+            document.getElementById('examCountdownText').innerText = `${m}:${s}`;
+            document.getElementById('examProgressBar').style.width = `${(rem / totalSec) * 100}%`;
+            if (rem <= 0) { clearInterval(examInterval); alert('Süre doldu!'); }
+            rem--;
+        };
+        tick();
+        examInterval = setInterval(tick, 1000);
+    }
+    function closeExamTimer() {
+        if (examInterval) clearInterval(examInterval);
+        document.getElementById('examFullscreen').classList.remove('open');
     }
 
-    function addClass() {
-        const name = document.getElementById('classNameInput').value.trim();
-        const teacher = document.getElementById('classTeacherInput').value.trim();
-        const students = document.getElementById('classStudentsInput').value.trim();
-        if (!name) return alert('Sınıf adı girin.');
-        const list = JSON.parse(localStorage.getItem('ae_classes') || '[]');
-        list.push({ id: Date.now(), name, teacher: teacher || 'Belirtilmedi', students: students || 'Öğrenci listesi boş' });
-        localStorage.setItem('ae_classes', JSON.stringify(list));
-        document.getElementById('classNameInput').value = '';
-        document.getElementById('classTeacherInput').value = '';
-        document.getElementById('classStudentsInput').value = '';
-        alert('Sınıf kaydedildi!');
-        renderLocalModules();
+    // HOMEWORK
+    async function publishHomework() {
+        const subject = document.getElementById('hwSubject').value.trim();
+        const title = document.getElementById('hwTitle').value.trim();
+        const book = document.getElementById('hwBook').value.trim();
+        const page = document.getElementById('hwPage').value.trim();
+        const desc = document.getElementById('hwDesc').value.trim();
+        if (!subject || !title) return alert('Ders ve başlık girin.');
+        try {
+            await fetch('/api/publish-homework', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subject, title, book, page, desc, status: 'yapti' })
+            });
+            loadHomeworks();
+        } catch (_) {}
+        alert('Ödev gönderildi!');
     }
-
-    function deleteClass(id) {
-        const list = JSON.parse(localStorage.getItem('ae_classes') || '[]').filter(x => x.id !== id);
-        localStorage.setItem('ae_classes', JSON.stringify(list));
-        renderLocalModules();
-    }
-
-    function renderLocalModules() {
-        const agenda = JSON.parse(localStorage.getItem('ae_agenda') || '[]');
-        document.getElementById('agendaList').innerHTML = agenda.length === 0
-            ? '<p style="color:var(--muted); font-size:13px;">Ajanda bugün boş.</p>'
-            : agenda.map(a => `<div class="item-box"><strong>📅 ${a.date}</strong> — ${a.title}</div>`).join('');
-
-        const sched = JSON.parse(localStorage.getItem('ae_schedule') || '[]');
-        document.getElementById('statScheduleCount').innerText = sched.length;
-        document.getElementById('scheduleTableBody').innerHTML = sched.length === 0
-            ? '<tr><td colspan="4" style="text-align:center; color:var(--muted);">Henüz ders saati eklenmedi.</td></tr>'
-            : sched.map(s => `
-                <tr>
-                    <td><strong>${s.day}</strong></td>
-                    <td>⏰ ${s.time}</td>
-                    <td>${s.lesson}</td>
-                    <td class="teacher-only" style="display:${currentRole==='teacher'?'table-cell':'none'};"><button class="btn" style="background:#dc2626; padding:4px 10px; font-size:12px;" onclick="deleteSchedule(${s.id})">Sil</button></td>
-                </tr>
-            `).join('');
-
-        document.getElementById('homeScheduleSummary').innerHTML = sched.length === 0
-            ? '<p style="color:var(--muted); font-size:13px;">Bugün programda ders yok.</p>'
-            : sched.slice(0, 4).map(s => `<div class="item-box"><strong>${s.day} (${s.time})</strong>: ${s.lesson}</div>`).join('');
-
-        const classes = JSON.parse(localStorage.getItem('ae_classes') || '[]');
-        document.getElementById('statClassCount').innerText = classes.length;
-        document.getElementById('classesGrid').innerHTML = classes.length === 0
-            ? '<p style="color:var(--muted); font-size:13px;">Henüz sınıf oluşturulmadı.</p>'
-            : classes.map(c => `
-                <div class="item-box" style="border-left:4px solid var(--accent);">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <strong style="font-size:16px; color:var(--royal);">🏫 ${c.name}</strong>
-                        ${currentRole === 'teacher' ? `<button onclick="deleteClass(${c.id})" style="background:none; border:none; color:#dc2626; cursor:pointer; font-weight:bold;">✕</button>` : ''}
-                    </div>
-                    <p style="margin:6px 0 4px 0; font-size:12.5px; color:var(--muted);">Öğretmen: <strong>${c.teacher}</strong></p>
-                    <p style="margin:0; font-size:12px; color:#475569;">Öğrenciler: ${c.students}</p>
-                </div>
-            `).join('');
-
-        applyRoleUI(localStorage.getItem('ae_username') || 'Kullanıcı', currentRole);
-    }
-
-    async function loadAllData() {
-        renderLocalModules();
+    async function loadHomeworks() {
         try {
             const res = await fetch('/api/homeworks');
             const list = await res.json();
-            document.getElementById('statHwCount').innerText = list.length;
-
+            document.getElementById('hwStatSent').innerText = list.length;
+            document.getElementById('hwStatActive').innerText = list.length;
             if (list.length > 0) {
-                const latest = list[0];
-                const hwLabel = latest.book
-                    ? `${latest.book} (Syf: ${latest.page || '-'})`
-                    : `${latest.subject}: ${latest.title}`;
-                document.getElementById('boardAttentionHwText').innerText = hwLabel;
-                document.getElementById('statActiveBook').innerText = hwLabel;
+                const l = list[0];
+                document.getElementById('boardHwSlot').innerText = l.book ? `${l.subject} • ${l.book} (${l.page||'-'})` : `${l.subject}: ${l.title}`;
+                document.getElementById('hwListBox').innerHTML = list.map(h => `<div class="item-box"><strong>${h.subject}</strong> — ${h.title} ${h.book ? `<br><small>${h.book} S.${h.page||'-'}</small>`:''}</div>`).join('');
+                document.getElementById('homeTasksBox').innerHTML = list.slice(0,3).map(h => `<div class="item-box"><strong>${h.subject}</strong> — ${h.title}</div>`).join('');
             }
-
-            const statusLabels = {
-                yapti: 'YAPTI', yapmadi: 'YAPMADI', eksik: 'EKSİK',
-                getirmedi: 'GETİRMEDİ', gec: 'GEÇ GETİRDİ', gelmedi: 'GELMEDİ',
-                izinli: 'İZİNLİ', ertelendi: 'ERTELENDİ'
-            };
-
-            const renderCard = (hw) => `
-                <div class="item-box">
-                    <strong style="color:var(--accent);">📌 ${hw.subject}</strong> — ${hw.title}
-                    ${hw.book ? `<br><span class="book-chip">📖 Kitap: ${hw.book} | Sayfa: ${hw.page || '-'}</span>` : ''}
-                    <p style="margin:6px 0; font-size:13px; color:#475569;">${hw.desc || ''}</p>
-                    <div>Durum: <span class="badge status-${hw.status}">${statusLabels[hw.status] || 'YAPTI'}</span></div>
-                    ${currentRole === 'teacher' ? `
-                        <select style="margin-top:8px;" onchange="updateStatus(${hw.id}, this.value)">
-                            <option value="yapti" ${hw.status==='yapti'?'selected':''}>Yaptı (Yeşil)</option>
-                            <option value="yapmadi" ${hw.status==='yapmadi'?'selected':''}>Yapmadı (Kırmızı)</option>
-                            <option value="eksik" ${hw.status==='eksik'?'selected':''}>Eksik (Sarı)</option>
-                            <option value="getirmedi" ${hw.status==='getirmedi'?'selected':''}>Getirmedi (Bordo)</option>
-                            <option value="gec" ${hw.status==='gec'?'selected':''}>Geç Getirdi (Ateş Sarısı)</option>
-                            <option value="gelmedi" ${hw.status==='gelmedi'?'selected':''}>Gelmedi (Turuncu)</option>
-                            <option value="izinli" ${hw.status==='izinli'?'selected':''}>İzinli (Gri)</option>
-                            <option value="ertelendi" ${hw.status==='ertelendi'?'selected':''}>Ertelendi (Mavi)</option>
-                        </select>
-                    ` : ''}
-                </div>
-            `;
-
-            const html = list.length === 0
-                ? '<p style="color:var(--muted); font-size:13px;">Henüz ödev kaydı bulunmuyor.</p>'
-                : list.map(renderCard).join('');
-
-            document.getElementById('homeworkCenterList').innerHTML = html;
-            document.getElementById('trackingList').innerHTML = html;
-            document.getElementById('homeHomeworkSummary').innerHTML = list.length === 0
-                ? '<p style="color:var(--muted); font-size:13px;">Bugün görev yok.</p>'
-                : list.slice(0, 3).map(renderCard).join('');
-        } catch (e) { console.error(e); }
+        } catch (_) {}
     }
 
-    // Akıllı tahta ve çizim motoru
-    let pdfDoc = null, currentPage = 1, pdfScale = 1.25;
-    let pdfCanvas, pdfCtx, drawCanvas, drawCtx;
-    let isDrawing = false, activeTool = 'pen', penColor = '#ef4444';
-    let startX = 0, startY = 0, snapImg, undoStack = [], redoStack = [];
-    let pageDrawings = {};
-
-    function initBoardEngine() {
-        pdfCanvas = document.getElementById('pdfRenderCanvas');
+    // BOARD & REAL HIGHLIGHTER
+    let pdfCanvas, pdfCtx, drawCanvas, drawCtx, isDrawing = false, bTool = 'pen', bColor = '#ef4444';
+    let undoStack = [], redoStack = [];
+    function initBoard() {
+        pdfCanvas = document.getElementById('pdfCanvas');
         pdfCtx = pdfCanvas.getContext('2d');
-        drawCanvas = document.getElementById('drawLayerCanvas');
+        drawCanvas = document.getElementById('drawCanvas');
         drawCtx = drawCanvas.getContext('2d');
+        pdfCanvas.width = drawCanvas.width = 820;
+        pdfCanvas.height = drawCanvas.height = 1100;
 
-        setStageDimensions(820, 1100);
-
-        document.getElementById('nativePdfInput').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            document.getElementById('loadedPdfName').innerText = file.name;
-            const reader = new FileReader();
-            reader.onload = function() {
-                const typedarray = new Uint8Array(this.result);
-                pdfjsLib.getDocument(typedarray).promise.then(function(pdf) {
-                    pdfDoc = pdf;
-                    pageDrawings = {};
-                    document.getElementById('totalPageNum').innerText = pdf.numPages;
-                    currentPage = 1;
-                    renderPdfPage(currentPage);
+        document.getElementById('nativePdfInput').addEventListener('change', e => {
+            const f = e.target.files[0];
+            if (!f) return;
+            document.getElementById('boardDocName').innerText = f.name;
+            const r = new FileReader();
+            r.onload = function() {
+                pdfjsLib.getDocument(new Uint8Array(this.result)).promise.then(pdf => {
+                    pdf.getPage(1).then(page => {
+                        const vp = page.getViewport({ scale: 1.25 });
+                        document.getElementById('boardPage').style.width = vp.width + 'px';
+                        document.getElementById('boardPage').style.height = vp.height + 'px';
+                        pdfCanvas.width = drawCanvas.width = vp.width;
+                        pdfCanvas.height = drawCanvas.height = vp.height;
+                        page.render({ canvasContext: pdfCtx, viewport: vp });
+                    });
                 });
             };
-            reader.readAsArrayBuffer(file);
+            r.readAsArrayBuffer(f);
         });
 
-        const getCoords = (e) => {
+        const pt = e => {
             const rect = drawCanvas.getBoundingClientRect();
             const cx = e.touches ? e.touches[0].clientX : e.clientX;
             const cy = e.touches ? e.touches[0].clientY : e.clientY;
-            return {
-                x: (cx - rect.left) * (drawCanvas.width / rect.width),
-                y: (cy - rect.top) * (drawCanvas.height / rect.height)
-            };
+            return { x: (cx - rect.left) * (drawCanvas.width / rect.width), y: (cy - rect.top) * (drawCanvas.height / rect.height) };
         };
-
-        const onStart = (e) => {
-            if (e.touches && e.touches.length > 1) return;
-            const pos = getCoords(e);
-
-            if (activeTool === 'spot') {
-                const spot = document.getElementById('spotOverlay');
-                spot.style.display = 'block';
-                spot.style.background = `radial-gradient(circle 95px at ${pos.x}px ${pos.y}px, transparent 0%, rgba(15,23,42,0.78) 100%)`;
-                isDrawing = true;
-                return;
-            }
-
-            if (activeTool === 'text') {
-                const txt = prompt('Tahtaya yazılacak metni girin:');
-                if (txt) {
-                    saveUndoState();
-                    const thick = parseInt(document.getElementById('penThickness').value, 10);
-                    drawCtx.globalCompositeOperation = 'source-over';
-                    drawCtx.fillStyle = penColor;
-                    drawCtx.font = `bold ${Math.max(18, thick * 4)}px Segoe UI, sans-serif`;
-                    drawCtx.fillText(txt, pos.x, pos.y);
-                }
-                return;
-            }
-
+        drawCanvas.addEventListener('mousedown', e => {
+            if (bTool === 'scroll') return;
             isDrawing = true;
-            startX = pos.x;
-            startY = pos.y;
-            saveUndoState();
-            snapImg = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
-
-            drawCtx.beginPath();
-            drawCtx.moveTo(startX, startY);
-        };
-
-        const onMove = (e) => {
-            if (e.touches && e.touches.length > 1) return;
-            const pos = getCoords(e);
-
-            if (activeTool === 'spot') {
-                if (isDrawing) {
-                    const spot = document.getElementById('spotOverlay');
-                    spot.style.background = `radial-gradient(circle 95px at ${pos.x}px ${pos.y}px, transparent 0%, rgba(15,23,42,0.78) 100%)`;
-                }
-                return;
-            }
-
-            if (!isDrawing) return;
-            if (e.cancelable) e.preventDefault();
-
-            const thick = parseInt(document.getElementById('penThickness').value, 10);
-            drawCtx.lineCap = 'round';
-            drawCtx.lineJoin = 'round';
-
-            if (activeTool === 'eraser') {
+            undoStack.push(drawCtx.getImageData(0,0,drawCanvas.width,drawCanvas.height));
+            redoStack = [];
+            const p = pt(e);
+            drawCtx.save();
+            if (bTool === 'highlighter') {
+                drawCtx.globalCompositeOperation = 'multiply';
+                drawCtx.strokeStyle = bColor;
+                drawCtx.globalAlpha = 0.4;
+                drawCtx.lineWidth = 22;
+                drawCtx.lineCap = 'square';
+            } else if (bTool === 'eraser') {
                 drawCtx.globalCompositeOperation = 'destination-out';
-                drawCtx.lineWidth = thick * 4;
-                drawCtx.lineTo(pos.x, pos.y);
-                drawCtx.stroke();
-            } else if (activeTool === 'highlighter') {
+                drawCtx.lineWidth = 24;
+                drawCtx.lineCap = 'round';
+            } else {
                 drawCtx.globalCompositeOperation = 'source-over';
-                drawCtx.strokeStyle = penColor + '44';
-                drawCtx.lineWidth = thick * 4;
-                drawCtx.lineTo(pos.x, pos.y);
-                drawCtx.stroke();
-            } else if (activeTool === 'pen') {
-                drawCtx.globalCompositeOperation = 'source-over';
-                drawCtx.strokeStyle = penColor;
-                drawCtx.lineWidth = thick;
-                drawCtx.lineTo(pos.x, pos.y);
-                drawCtx.stroke();
-            } else if (activeTool === 'line') {
-                drawCtx.putImageData(snapImg, 0, 0);
-                drawCtx.globalCompositeOperation = 'source-over';
-                drawCtx.strokeStyle = penColor;
-                drawCtx.lineWidth = thick;
-                drawCtx.beginPath();
-                drawCtx.moveTo(startX, startY);
-                drawCtx.lineTo(pos.x, pos.y);
-                drawCtx.stroke();
-            } else if (activeTool === 'rect' || activeTool === 'crop') {
-                drawCtx.putImageData(snapImg, 0, 0);
-                drawCtx.globalCompositeOperation = 'source-over';
-                drawCtx.strokeStyle = activeTool === 'crop' ? '#f59e0b' : penColor;
-                drawCtx.setLineDash(activeTool === 'crop' ? [6, 6] : []);
-                drawCtx.lineWidth = thick;
-                drawCtx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
-                drawCtx.setLineDash([]);
-            } else if (activeTool === 'circle') {
-                drawCtx.putImageData(snapImg, 0, 0);
-                drawCtx.globalCompositeOperation = 'source-over';
-                drawCtx.strokeStyle = penColor;
-                drawCtx.lineWidth = thick;
-                const r = Math.hypot(pos.x - startX, pos.y - startY);
-                drawCtx.beginPath();
-                drawCtx.arc(startX, startY, r, 0, Math.PI * 2);
-                drawCtx.stroke();
+                drawCtx.strokeStyle = bColor;
+                drawCtx.lineWidth = parseInt(document.getElementById('strokeW').value, 10);
+                drawCtx.lineCap = 'round';
             }
-        };
-
-        const onEnd = () => {
-            isDrawing = false;
-            document.getElementById('spotOverlay').style.display = 'none';
-            drawCtx.closePath();
-            if (pdfDoc) {
-                pageDrawings[currentPage] = drawCanvas.toDataURL();
-            }
-        };
-
-        drawCanvas.addEventListener('mousedown', onStart);
-        drawCanvas.addEventListener('mousemove', onMove);
-        drawCanvas.addEventListener('mouseup', onEnd);
-        drawCanvas.addEventListener('mouseleave', onEnd);
-
-        drawCanvas.addEventListener('touchstart', onStart, { passive: false });
-        drawCanvas.addEventListener('touchmove', onMove, { passive: false });
-        drawCanvas.addEventListener('touchend', onEnd);
-    }
-
-    function setStageDimensions(w, h) {
-        const stage = document.getElementById('pageStage');
-        stage.style.width = w + 'px';
-        stage.style.height = h + 'px';
-        pdfCanvas.width = w;
-        pdfCanvas.height = h;
-        drawCanvas.width = w;
-        drawCanvas.height = h;
-    }
-
-    function renderPdfPage(num) {
-        if (!pdfDoc) return;
-        pdfDoc.getPage(num).then(function(page) {
-            const viewport = page.getViewport({ scale: pdfScale });
-            setStageDimensions(viewport.width, viewport.height);
-
-            document.getElementById('currentPageNum').innerText = num;
-            document.getElementById('processedPageDisplay').innerText = num;
-            document.getElementById('zoomLevelText').innerText = Math.round(pdfScale * 80) + '%';
-            document.getElementById('boardScrollArea').scrollTop = 0;
-
-            const renderContext = { canvasContext: pdfCtx, viewport: viewport };
-            page.render(renderContext).promise.then(() => {
-                drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
-                if (pageDrawings[num]) {
-                    const img = new Image();
-                    img.onload = () => drawCtx.drawImage(img, 0, 0, drawCanvas.width, drawCanvas.height);
-                    img.src = pageDrawings[num];
-                }
-            });
+            drawCtx.beginPath();
+            drawCtx.moveTo(p.x, p.y);
         });
+        drawCanvas.addEventListener('mousemove', e => {
+            if (!isDrawing) return;
+            const p = pt(e);
+            drawCtx.lineTo(p.x, p.y);
+            drawCtx.stroke();
+        });
+        const end = () => { if (!isDrawing) return; isDrawing = false; drawCtx.closePath(); drawCtx.restore(); };
+        drawCanvas.addEventListener('mouseup', end);
+        drawCanvas.addEventListener('mouseleave', end);
     }
-
-    function changePdfPage(delta) {
-        if (!pdfDoc) return;
-        const next = currentPage + delta;
-        if (next >= 1 && next <= pdfDoc.numPages) {
-            pageDrawings[currentPage] = drawCanvas.toDataURL();
-            currentPage = next;
-            renderPdfPage(currentPage);
-        }
-    }
-
-    function changePdfZoom(delta) {
-        if (!pdfDoc) return;
-        pdfScale = Math.min(2.5, Math.max(0.6, pdfScale + delta));
-        renderPdfPage(currentPage);
-    }
-
-    function selectBoardTool(tool) {
-        activeTool = tool;
-        document.querySelectorAll('.board-ribbon .rib-btn').forEach(b => b.classList.remove('active'));
-        const el = document.getElementById('t-' + tool);
+    function setBoardTool(t) {
+        bTool = t;
+        document.querySelectorAll('.bt-btn').forEach(b => b.classList.remove('active'));
+        const el = document.getElementById('tb-' + t);
         if (el) el.classList.add('active');
     }
-
-    function setPenColor(color, dot) {
-        penColor = color;
-        document.querySelectorAll('.c-dot').forEach(d => d.classList.remove('active'));
-        if (dot) dot.classList.add('active');
-        if (activeTool === 'eraser') selectBoardTool('pen');
+    function pickColor(c, el) {
+        bColor = c;
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        el.classList.add('active');
+        if (bTool === 'eraser' || bTool === 'scroll') setBoardTool('pen');
     }
-
-    function toggleGridPaper() {
-        document.getElementById('pageStage').classList.toggle('grid-paper');
-    }
-
-    function saveUndoState() {
-        undoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
-        if (undoStack.length > 25) undoStack.shift();
-        redoStack = [];
-    }
-
-    function undoDraw() {
-        if (undoStack.length > 0) {
-            redoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
-            drawCtx.putImageData(undoStack.pop(), 0, 0);
-        }
-    }
-
-    function redoDraw() {
-        if (redoStack.length > 0) {
-            undoStack.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
-            drawCtx.putImageData(redoStack.pop(), 0, 0);
-        }
-    }
-
-    function clearDrawLayer() {
-        saveUndoState();
-        drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
-        if (pdfDoc) delete pageDrawings[currentPage];
-    }
-
-    function saveBoardPng() {
-        const merged = document.createElement('canvas');
-        merged.width = drawCanvas.width;
-        merged.height = drawCanvas.height;
-        const mCtx = merged.getContext('2d');
-        mCtx.fillStyle = '#ffffff';
-        mCtx.fillRect(0, 0, merged.width, merged.height);
-        mCtx.drawImage(pdfCanvas, 0, 0);
-        mCtx.drawImage(drawCanvas, 0, 0);
-
-        const link = document.createElement('a');
-        link.download = `AE-Tahta-Sayfa-${currentPage}.png`;
-        link.href = merged.toDataURL('image/png');
-        link.click();
-    }
-
-    function toggleFullScreen() {
-        const el = document.getElementById('boardFullscreenTarget');
-        if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
-        else document.exitFullscreen().catch(() => {});
-    }
-
-    let timerSeconds = 0, timerInterval = null;
-    function toggleTimer() {
-        const btn = document.getElementById('timerToggleBtn');
-        if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            btn.innerText = '▶ Devam';
-        } else {
-            btn.innerText = '⏸ Duraklat';
-            timerInterval = setInterval(() => {
-                timerSeconds++;
-                const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
-                const s = String(timerSeconds % 60).padStart(2, '0');
-                document.getElementById('lessonTimerText').innerText = `${m}:${s}`;
-            }, 1000);
-        }
+    function undoDraw() { if (undoStack.length) { redoStack.push(drawCtx.getImageData(0,0,drawCanvas.width,drawCanvas.height)); drawCtx.putImageData(undoStack.pop(),0,0); } }
+    function redoDraw() { if (redoStack.length) { undoStack.push(drawCtx.getImageData(0,0,drawCanvas.width,drawCanvas.height)); drawCtx.putImageData(redoStack.pop(),0,0); } }
+    function clearDrawLayer() { drawCtx.clearRect(0,0,drawCanvas.width,drawCanvas.height); }
+    function toggleGridMode() { document.getElementById('boardPage').classList.toggle('grid-mode'); }
+    function toggleBoardFs() {
+        const el = document.getElementById('view-board');
+        if (!document.fullscreenElement) el.requestFullscreen().catch(()=>{});
+        else document.exitFullscreen().catch(()=>{});
     }
 </script>
-
 </body>
 </html>
